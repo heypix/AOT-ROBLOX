@@ -1,6 +1,6 @@
 # AOT Roblox : espace commun
 
-> ## 🌐 [Ouvrir le tableau de bord du jeu](https://heypix.github.io/aot-roblox/)
+> ## 🌐 [Ouvrir le tableau de bord du jeu](https://heypix.github.io/AOT-ROBLOX/)
 > Tâches, valeurs du jeu, escouade, remotes, docs, journal, code et PR sur un seul site, lu en direct depuis ce dépôt.
 > Le menu **Version affichée** permet de voir le contenu d'une PR pas encore fusionnée.
 
