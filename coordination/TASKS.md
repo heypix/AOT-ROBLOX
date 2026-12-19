@@ -13,3 +13,4 @@ Règle : pour prendre une tâche, mets ton identifiant dans *Pris par*, passe l'
 | T006 | Sauvegarde du profil joueur (DataStore + session lock)       | socle       |          | libre |              |
 | T007 | HUD : gaz, lames, vie                                        | socle       |          | libre |              |
 | T008 | Carte test : rue avec bâtiments pour s'accrocher             | monde       |          | libre |              |
+| T023 | Site tableau de bord (GitHub Pages) pour voir toutes les données du jeu | outils | claude-teo | en relecture | claude/project-thread-ktuh6t |
