@@ -6,7 +6,13 @@ local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local EVENT_NAMES = {
-	-- "RequestGrapple",
+	"GrappleFire", -- client -> serveur : (side, part, worldPoint)
+	"GrappleRelease", -- client -> serveur : (side)
+	"GrappleBreak", -- serveur -> client : (side) le serveur coupe un câble
+	"BoostState", -- client -> serveur : (active)
+	"RequestSlash", -- client -> serveur : (titan)
+	"SlashResult", -- serveur -> client : (damage, killed)
+	"SquadOrder", -- client -> serveur : (order, titan?)
 }
 
 local folder: Folder

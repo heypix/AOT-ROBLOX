@@ -6,7 +6,8 @@ type Lifecycle = { Init: ((any) -> ())?, Start: ((any) -> ())? }
 local controllers: { Lifecycle } = {}
 for _, child in script:WaitForChild("Controllers"):GetChildren() do
 	if child:IsA("ModuleScript") then
-		table.insert(controllers, (require :: any)(child))
+		local controller: Lifecycle = (require :: any)(child)
+		table.insert(controllers, controller)
 	end
 end
 

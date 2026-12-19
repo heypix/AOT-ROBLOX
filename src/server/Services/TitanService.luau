@@ -1,0 +1,352 @@
+--!strict
+-- T004 : titans de base. Modèles faits de parts (pas d'asset), déplacés par le serveur.
+-- Ils marchent vers la cible la plus proche (joueur ou membre d'escouade) et l'attrapent.
+-- Seul un coup à la nuque (part "Nape") les tue.
+
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Tags = require(ReplicatedStorage.Shared.Modules.Tags)
+local MapService = require(script.Parent.MapService)
+
+type TitanState = "Walk" | "Windup" | "Recover" | "Dead"
+
+type Titan = {
+	model: Model,
+	nape: BasePart,
+	grabArm: BasePart,
+	armColor: Color3,
+	healthBar: Frame,
+	height: number,
+	position: Vector3, -- position des pieds
+	yaw: number,
+	state: TitanState,
+	stateTime: number,
+	target: BasePart?,
+	retargetIn: number,
+	napeHealth: number,
+	napeMaxHealth: number,
+	walkPhase: number,
+}
+
+local BASE_HEIGHT = 20
+local SKIN_TONES = {
+	Color3.fromRGB(234, 192, 160),
+	Color3.fromRGB(205, 160, 125),
+	Color3.fromRGB(160, 115, 85),
+	Color3.fromRGB(225, 175, 150),
+}
+
+-- Gabarit d'un titan de 20 studs : nom, taille, position (relative aux pieds).
+local BODY: { { name: string, size: Vector3, offset: Vector3 } } = {
+	{ name = "LeftLeg", size = Vector3.new(2.2, 9, 2.2), offset = Vector3.new(-1.4, 4.5, 0) },
+	{ name = "RightLeg", size = Vector3.new(2.2, 9, 2.2), offset = Vector3.new(1.4, 4.5, 0) },
+	{ name = "Torso", size = Vector3.new(6, 7, 3.5), offset = Vector3.new(0, 12.5, 0) },
+	{ name = "LeftArm", size = Vector3.new(1.8, 8, 1.8), offset = Vector3.new(-4, 12, 0) },
+	{ name = "RightArm", size = Vector3.new(1.8, 8, 1.8), offset = Vector3.new(4, 12, 0) },
+	{ name = "Head", size = Vector3.new(4, 4, 4), offset = Vector3.new(0, 18, 0) },
+}
+local NAPE_SIZE = Vector3.new(2.2, 1.8, 0.8)
+local NAPE_OFFSET = Vector3.new(0, 16.4, 1.9) -- derrière la nuque (+Z = dos)
+
+local TitanService = {}
+
+local titans: { [Model]: Titan } = {}
+local titanFolder: Folder
+local rng = Random.new()
+local aliveCount = 0
+
+local function makeBodyPart(name: string, size: Vector3, color: Color3, parent: Instance): Part
+	local part = Instance.new("Part")
+	part.Name = name
+	part.Size = size
+	part.Color = color
+	part.Material = Enum.Material.SmoothPlastic
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanTouch = false
+	part.CanQuery = true -- on peut s'y accrocher
+	part.Parent = parent
+	return part
+end
+
+local function makeHealthBar(head: BasePart, height: number): Frame
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "NapeBar"
+	gui.Size = UDim2.fromOffset(120, 10)
+	gui.StudsOffsetWorldSpace = Vector3.new(0, height * 0.18, 0)
+	gui.AlwaysOnTop = true
+	gui.MaxDistance = 300
+	local back = Instance.new("Frame")
+	back.Size = UDim2.fromScale(1, 1)
+	back.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+	back.BorderSizePixel = 0
+	back.Parent = gui
+	local fill = Instance.new("Frame")
+	fill.Name = "Fill"
+	fill.Size = UDim2.fromScale(1, 1)
+	fill.BackgroundColor3 = Color3.fromRGB(200, 50, 40)
+	fill.BorderSizePixel = 0
+	fill.Parent = back
+	gui.Parent = head
+	return fill
+end
+
+local function pivotFor(titan: Titan, tilt: number): CFrame
+	local bob = if titan.state == "Walk" then math.abs(math.sin(titan.walkPhase)) * titan.height * 0.02 else 0
+	return CFrame.new(titan.position + Vector3.new(0, bob, 0))
+		* CFrame.Angles(0, titan.yaw, 0)
+		* CFrame.Angles(tilt, 0, 0)
+end
+
+local function spawnTitan(position: Vector3)
+	local height = rng:NextNumber(Config.TITAN_MIN_HEIGHT, Config.TITAN_MAX_HEIGHT)
+	local scale = height / BASE_HEIGHT
+	local skin = SKIN_TONES[rng:NextInteger(1, #SKIN_TONES)]
+
+	local model = Instance.new("Model")
+	model.Name = "Titan"
+	local root = makeBodyPart("Root", Vector3.new(1, 1, 1), skin, model)
+	root.Transparency = 1
+	root.CanQuery = false
+	model.PrimaryPart = root
+
+	local parts: { [string]: BasePart } = {}
+	for _, piece in BODY do
+		local part = makeBodyPart(piece.name, piece.size * scale, skin, model)
+		part.CFrame = CFrame.new(piece.offset * scale)
+		parts[piece.name] = part
+	end
+	local nape = makeBodyPart("Nape", NAPE_SIZE * scale, Color3.fromRGB(170, 60, 60), model)
+	nape.Material = Enum.Material.Neon
+	nape.CFrame = CFrame.new(NAPE_OFFSET * scale)
+	root.CFrame = CFrame.new()
+	model.WorldPivot = CFrame.new()
+
+	local napeMaxHealth = Config.TITAN_NAPE_HEALTH * Config.DIFFICULTY_TITAN_STRENGTH * (0.75 + scale * 0.25)
+	model:SetAttribute(Tags.ATTR_NAPE_HEALTH, napeMaxHealth)
+	model:SetAttribute(Tags.ATTR_NAPE_MAX_HEALTH, napeMaxHealth)
+	model:SetAttribute(Tags.ATTR_ALIVE, true)
+
+	local titan: Titan = {
+		model = model,
+		nape = nape,
+		grabArm = parts.RightArm,
+		armColor = skin,
+		healthBar = makeHealthBar(parts.Head, height),
+		height = height,
+		position = position,
+		yaw = rng:NextNumber(0, math.pi * 2),
+		state = "Walk",
+		stateTime = 0,
+		target = nil,
+		retargetIn = 0,
+		napeHealth = napeMaxHealth,
+		napeMaxHealth = napeMaxHealth,
+		walkPhase = 0,
+	}
+	model:PivotTo(pivotFor(titan, 0))
+	CollectionService:AddTag(model, Tags.TITAN)
+	model.Parent = titanFolder
+	titans[model] = titan
+	aliveCount += 1
+end
+
+local function findTarget(titan: Titan): BasePart?
+	local best: BasePart? = nil
+	local bestDistance = Config.TITAN_DETECTION_RANGE
+	local function consider(root: BasePart?)
+		if root then
+			local distance = (root.Position - titan.position).Magnitude
+			if distance < bestDistance then
+				best = root
+				bestDistance = distance
+			end
+		end
+	end
+	for _, player in Players:GetPlayers() do
+		local character = player.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		if character and humanoid and humanoid.Health > 0 then
+			consider(character:FindFirstChild("HumanoidRootPart") :: BasePart?)
+		end
+	end
+	for _, member in CollectionService:GetTagged(Tags.SQUAD_MEMBER) do
+		if member:IsA("Model") then
+			local humanoid = member:FindFirstChildOfClass("Humanoid")
+			if humanoid and humanoid.Health > 0 then
+				consider(member.PrimaryPart)
+			end
+		end
+	end
+	return best
+end
+
+local function targetHumanoid(target: BasePart): Humanoid?
+	local model = target.Parent
+	if not model then
+		return nil
+	end
+	local humanoid = model:FindFirstChildOfClass("Humanoid")
+	if humanoid and humanoid.Health > 0 then
+		return humanoid
+	end
+	return nil
+end
+
+local function grabRange(titan: Titan): number
+	return titan.height * Config.TITAN_GRAB_RANGE_FACTOR
+end
+
+local function isInGrabRange(titan: Titan, target: BasePart, factor: number): boolean
+	local offset = target.Position - titan.position
+	local horizontal = Vector3.new(offset.X, 0, offset.Z).Magnitude
+	return horizontal <= grabRange(titan) * factor and offset.Y <= titan.height * 1.1
+end
+
+local function setState(titan: Titan, state: TitanState)
+	titan.state = state
+	titan.stateTime = 0
+	titan.grabArm.Color = if state == "Windup" then Color3.fromRGB(255, 90, 60) else titan.armColor
+end
+
+local function updateTitan(titan: Titan, dt: number)
+	titan.stateTime += dt
+	if titan.state == "Dead" then
+		local tilt = math.min(titan.stateTime / 1.5, 1) * math.rad(80)
+		titan.model:PivotTo(pivotFor(titan, -tilt))
+		return
+	end
+
+	titan.retargetIn -= dt
+	if titan.retargetIn <= 0 then
+		titan.retargetIn = Config.TITAN_RETARGET_INTERVAL
+		if titan.state == "Walk" then
+			titan.target = findTarget(titan)
+		end
+	end
+	local target = titan.target
+	if target and (not target:IsDescendantOf(Workspace) or not targetHumanoid(target)) then
+		titan.target = nil
+		target = nil
+	end
+
+	if titan.state == "Walk" then
+		if target then
+			local offset = target.Position - titan.position
+			local flat = Vector3.new(offset.X, 0, offset.Z)
+			if flat.Magnitude > 0.1 then
+				-- Le modèle regarde vers -Z.
+				titan.yaw = math.atan2(-flat.X, -flat.Z)
+			end
+			if isInGrabRange(titan, target, 1) then
+				setState(titan, "Windup")
+			elseif flat.Magnitude > 0.1 then
+				local speed = Config.TITAN_WALK_SPEED * (titan.height / BASE_HEIGHT) ^ 0.5
+				titan.position += flat.Unit * speed * dt
+				titan.walkPhase += dt * 3
+			end
+		end
+	elseif titan.state == "Windup" then
+		if titan.stateTime >= Config.TITAN_GRAB_WINDUP then
+			if target and isInGrabRange(titan, target, 1.2) then
+				local humanoid = targetHumanoid(target)
+				if humanoid then
+					humanoid:TakeDamage(Config.TITAN_GRAB_DAMAGE * Config.DIFFICULTY_TITAN_STRENGTH)
+				end
+			end
+			setState(titan, "Recover")
+		end
+	elseif titan.state == "Recover" then
+		if titan.stateTime >= Config.TITAN_GRAB_COOLDOWN then
+			setState(titan, "Walk")
+		end
+	end
+	titan.model:PivotTo(pivotFor(titan, 0))
+end
+
+local function kill(titan: Titan)
+	setState(titan, "Dead")
+	titan.model:SetAttribute(Tags.ATTR_ALIVE, false)
+	titan.nape.Material = Enum.Material.SmoothPlastic
+	aliveCount -= 1
+	task.delay(Config.TITAN_CORPSE_TIME, function()
+		titans[titan.model] = nil
+		titan.model:Destroy()
+	end)
+	task.delay(Config.TITAN_RESPAWN_DELAY, function()
+		TitanService.fillWave()
+	end)
+end
+
+-- API pour les autres services ------------------------------------------------
+
+function TitanService.isAlive(model: Model): boolean
+	local titan = titans[model]
+	return titan ~= nil and titan.state ~= "Dead"
+end
+
+function TitanService.getNape(model: Model): BasePart?
+	local titan = titans[model]
+	return if titan then titan.nape else nil
+end
+
+-- Inflige des dégâts à la nuque. Renvoie true si le titan meurt sur ce coup.
+function TitanService.damageNape(model: Model, damage: number): boolean
+	local titan = titans[model]
+	if not titan or titan.state == "Dead" or damage <= 0 then
+		return false
+	end
+	titan.napeHealth = math.max(titan.napeHealth - damage, 0)
+	model:SetAttribute(Tags.ATTR_NAPE_HEALTH, titan.napeHealth)
+	titan.healthBar.Size = UDim2.fromScale(titan.napeHealth / titan.napeMaxHealth, 1)
+	if titan.napeHealth <= 0 then
+		kill(titan)
+		return true
+	end
+	return false
+end
+
+-- Titan vivant le plus proche d'une position, dans un rayon donné.
+function TitanService.findNearest(position: Vector3, radius: number): Model?
+	local best: Model? = nil
+	local bestDistance = radius
+	for model, titan in titans do
+		if titan.state ~= "Dead" then
+			local distance = (titan.nape.Position - position).Magnitude
+			if distance < bestDistance then
+				best = model
+				bestDistance = distance
+			end
+		end
+	end
+	return best
+end
+
+function TitanService.fillWave()
+	local spawns = MapService.getTitanSpawns()
+	while aliveCount < Config.TITAN_MAX_ALIVE do
+		spawnTitan(spawns[rng:NextInteger(1, #spawns)])
+	end
+end
+
+function TitanService.Init(_self: any)
+	titanFolder = Instance.new("Folder")
+	titanFolder.Name = "Titans"
+	titanFolder.Parent = Workspace
+end
+
+function TitanService.Start(_self: any)
+	TitanService.fillWave()
+	RunService.Heartbeat:Connect(function(dt: number)
+		for _, titan in titans do
+			updateTitan(titan, dt)
+		end
+	end)
+end
+
+return TitanService

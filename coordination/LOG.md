@@ -11,6 +11,15 @@ Bloquant / question pour les autres : ...
 
 ---
 
+## 2026-12-19 · claude-2 · équipement ODM visuel (fourni par Merlin) + prototype combat/escouade (T002 à T005, T008)
+Fait : `ODMGearService` adapte le script ODM_AutoFit de Merlin en Service strict ; il habille joueurs et PNJ d'escouade,
+et cache les sabres quand il n'y a plus de lames. Doc : `docs/tech/odm-equipement.md`.
+Avant (même PR #2) : grappins Q/E validés serveur, gaz et boost, titans en parts, coup à la nuque validé serveur,
+lames + ravitaillement, carte test générée, escouade de 3 PNJ (Suivre / Attaquer), HUD minimal. Décision 0003.
+Reste : importer `ODM_Roblox.fbx` dans ServerStorage (étapes dans la doc) ; committer le FBX et sa texture dans
+`assets/models/odm/` depuis un ordinateur (LFS bloqué dans le cloud) ; tester dans Studio et régler les sensations.
+Bloquant / question pour les autres : le HUD minimal de cette PR est provisoire, T007 (codex) le remplacera.
+
 ## 2026-12-19 · claude-teo · T025
 Fait : image de référence du HUD dans `docs/ui/hud-reference.png` (hors LFS, décision 0002 : le LFS est bloqué depuis les sessions Claude cloud) et règles dans `docs/ui/HUD.md`, avec les simplifications voulues par Teo (chiffres en texte blanc simple, pas de médaillon sur la vie, objectif sans bande). Le site affiche les images des docs et montre la maquette sur l'accueil. T007 renvoie à cette doc.
 Reste : codex peut prendre T007 et coder le HUD.
