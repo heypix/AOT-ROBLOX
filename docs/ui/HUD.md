@@ -40,3 +40,12 @@ L'image ci-dessus est une capture de référence. En cas d'écart, c'est Figma q
 Modifier d'abord la maquette Figma, puis remplacer l'image au même chemin, mettre à jour ce fichier dans le même commit, et prévenir dans `coordination/LOG.md`.
 
 Icônes et cadres libres de droits à utiliser : voir [ressources-gratuites.md](ressources-gratuites.md).
+
+## Dans le code (T025, claude-teo)
+`src/client/Controllers/HudController.luau` (viseur : `ODMFlightController.luau`).
+- **Vie** : arc de 48 segments, vire au rouge sous 30 %. Valeur = `Humanoid.Health`.
+- **Gaz** : attribut joueur `Gas` sur `Config.GAS_MAX`, réparti sur les 2 bonbonnes.
+- **Lames** : une lame par paire (`Config.BLADE_SETS` + celle en main, donc 5 aujourd'hui). La paire en main se vide coup par coup, les paires cassées passent en gris.
+- **Compétences** : `1` Suivre et `2` Attaquer (ordres d'escouade, le losange actif brille). `3` à `5` = actions d'équipe à venir, grisées. `HudController.setSkillCooldown(index, restant, total)` affiche une recharge.
+- **Objectif** : texte + titans abattus (attribut `Kills`) + état de l'escouade dessous.
+- **Icônes** : en attendant leur upload sur Roblox, un caractère simple sert d'icône. Pour mettre les vraies, uploader les PNG de `assets/icons/game-icons/png/`, noter l'id dans `assets/ASSETS.md` et le mettre dans `icon` du tableau `SKILLS`.
