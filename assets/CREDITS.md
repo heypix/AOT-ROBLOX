@@ -34,3 +34,8 @@ Licence : CC0 (domaine public), aucune attribution obligatoire. On remercie quan
 ## Police : Garamond (fournie par Roblox)
 
 Police incluse dans Roblox (`Enum.Font.Garamond`), aucune attribution demandée.
+
+## Boutons tactiles : Kenney Mobile Controls (CC0)
+
+Dossier : `assets/images/kenney-mobile-controls/` (PNG 2×, via Git LFS). Source : https://kenney.nl/assets/mobile-controls
+Licence : CC0, aucune condition (créditer Kenney reste apprécié). Seuls les boutons ronds, hexagonaux, carrés, losanges et le joystick sont gardés : `noir/` (contour noir, style D) et `dore/` (contour doré, « Highlights A »).
