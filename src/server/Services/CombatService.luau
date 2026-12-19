@@ -1,0 +1,128 @@
+--!strict
+-- T005 : coup à la nuque validé par le serveur, lames et décompte des kills.
+-- Le client dit seulement « je frappe ce titan » ; le serveur vérifie la portée,
+-- la cadence et les lames, puis calcule lui-même les dégâts (selon la vitesse).
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Tags = require(ReplicatedStorage.Shared.Modules.Tags)
+local RateLimit = require(script.Parent.Parent.Util.RateLimit)
+local Characters = require(script.Parent.Parent.Util.Characters)
+local TitanService = require(script.Parent.TitanService)
+
+local CombatService = {}
+
+local lastSlash: { [Player]: number } = {}
+local slashResult: RemoteEvent
+
+local function getNumberAttribute(instance: Instance, name: string): number
+	local value = instance:GetAttribute(name)
+	return if typeof(value) == "number" then value else 0
+end
+
+function CombatService.refillBlades(player: Player)
+	player:SetAttribute(Tags.ATTR_BLADE_DURABILITY, Config.BLADE_DURABILITY)
+	player:SetAttribute(Tags.ATTR_BLADE_SETS, Config.BLADE_SETS)
+end
+
+-- Use une lame. Renvoie false s'il n'y a plus rien.
+local function consumeBlade(player: Player): boolean
+	local durability = getNumberAttribute(player, Tags.ATTR_BLADE_DURABILITY)
+	local sets = getNumberAttribute(player, Tags.ATTR_BLADE_SETS)
+	if durability <= 0 then
+		if sets <= 0 then
+			return false
+		end
+		-- Changement de lames automatique.
+		sets -= 1
+		durability = Config.BLADE_DURABILITY
+		player:SetAttribute(Tags.ATTR_BLADE_SETS, sets)
+	end
+	player:SetAttribute(Tags.ATTR_BLADE_DURABILITY, durability - 1)
+	return true
+end
+
+local function addKill(player: Player)
+	player:SetAttribute(Tags.ATTR_KILLS, getNumberAttribute(player, Tags.ATTR_KILLS) + 1)
+	local leaderstats = player:FindFirstChild("leaderstats")
+	local titans = leaderstats and leaderstats:FindFirstChild("Titans")
+	if titans and titans:IsA("IntValue") then
+		titans.Value += 1
+	end
+end
+
+local function onRequestSlash(player: Player, titan: unknown)
+	if not RateLimit.allow(player, "RequestSlash", 6, 4) then
+		return
+	end
+	if typeof(titan) ~= "Instance" or not titan:IsA("Model") then
+		return
+	end
+	if not TitanService.isAlive(titan) then
+		return
+	end
+	local root = Characters.getRoot(player)
+	if not root or not Characters.getAliveHumanoid(player) then
+		return
+	end
+	local now = os.clock()
+	if now - (lastSlash[player] or 0) < Config.SLASH_COOLDOWN then
+		return
+	end
+	local nape = TitanService.getNape(titan)
+	if not nape then
+		return
+	end
+	local distance = (nape.Position - root.Position).Magnitude
+	if distance > Config.SLASH_RANGE + Config.SLASH_RANGE_TOLERANCE then
+		return
+	end
+	lastSlash[player] = now
+	if not consumeBlade(player) then
+		slashResult:FireClient(player, 0, false)
+		return
+	end
+	-- Dégâts calculés côté serveur, bornés : plus on arrive vite, plus ça coupe.
+	local speed = math.min(root.AssemblyLinearVelocity.Magnitude, Config.SLASH_SPEED_CAP)
+	local damage = math.min(Config.SLASH_BASE_DAMAGE + speed * Config.SLASH_SPEED_FACTOR, Config.SLASH_MAX_DAMAGE)
+	damage = math.floor(damage * Config.TITAN_NAPE_DAMAGE_MULTIPLIER)
+	local killed = TitanService.damageNape(titan, damage)
+	if killed then
+		addKill(player)
+	end
+	slashResult:FireClient(player, damage, killed)
+end
+
+local function onPlayerAdded(player: Player)
+	CombatService.refillBlades(player)
+	player:SetAttribute(Tags.ATTR_KILLS, 0)
+	local leaderstats = Instance.new("Folder")
+	leaderstats.Name = "leaderstats"
+	local titans = Instance.new("IntValue")
+	titans.Name = "Titans"
+	titans.Parent = leaderstats
+	leaderstats.Parent = player
+	player.CharacterAdded:Connect(function()
+		CombatService.refillBlades(player)
+	end)
+end
+
+function CombatService.Init(_self: any)
+	slashResult = Remotes.get("SlashResult")
+end
+
+function CombatService.Start(_self: any)
+	Remotes.get("RequestSlash").OnServerEvent:Connect(onRequestSlash)
+	Players.PlayerAdded:Connect(onPlayerAdded)
+	Players.PlayerRemoving:Connect(function(player: Player)
+		lastSlash[player] = nil
+	end)
+	for _, player in Players:GetPlayers() do
+		onPlayerAdded(player)
+	end
+end
+
+return CombatService

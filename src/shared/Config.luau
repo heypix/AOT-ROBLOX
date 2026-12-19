@@ -2,11 +2,66 @@
 -- Valeurs de gameplay. Ne jamais les mettre en dur ailleurs.
 
 local Config = {
+	-- Grappin (T002)
 	GRAPPLE_MAX_DISTANCE = 120,
+	GRAPPLE_DISTANCE_TOLERANCE = 15, -- marge serveur pour la latence
+	GRAPPLE_PULL_SPEED = 70, -- vitesse de traction sans boost
+	GRAPPLE_BOOST_SPEED = 110, -- vitesse de traction avec boost (gaz)
+	GRAPPLE_STEER = 6, -- vitesse à laquelle la trajectoire s'aligne sur le câble
+	GRAPPLE_MIN_ANCHOR_DISTANCE = 4, -- en dessous, on arrête de tirer
+	GRAPPLE_RATE_PER_SECOND = 8,
+
+	-- Gaz (T003)
 	GAS_MAX = 100,
+	GAS_GRAPPLE_COST_PER_SECOND = 3,
 	GAS_BOOST_COST_PER_SECOND = 15,
-	BLADE_DURABILITY = 8,
+
+	-- Lames et coups (T005)
+	BLADE_DURABILITY = 8, -- coups par paire de lames
+	BLADE_SETS = 4, -- paires de lames en réserve
+	SLASH_RANGE = 14, -- distance max racine du joueur -> nuque
+	SLASH_RANGE_TOLERANCE = 4,
+	SLASH_COOLDOWN = 0.35,
+	SLASH_BASE_DAMAGE = 35,
+	SLASH_SPEED_FACTOR = 0.6, -- dégâts en plus par stud/s de vitesse
+	SLASH_SPEED_CAP = 140, -- vitesse max prise en compte
+	SLASH_MAX_DAMAGE = 120,
+	SUPPLY_RANGE = 12, -- distance à une caisse de ravitaillement
+
+	-- Titans (T004)
 	TITAN_NAPE_DAMAGE_MULTIPLIER = 1,
+	TITAN_NAPE_HEALTH = 100,
+	TITAN_MAX_ALIVE = 4,
+	TITAN_RESPAWN_DELAY = 6,
+	TITAN_MIN_HEIGHT = 18,
+	TITAN_MAX_HEIGHT = 34,
+	TITAN_WALK_SPEED = 9,
+	TITAN_DETECTION_RANGE = 450, -- les titans apparaissent à ~350 studs du centre
+	TITAN_GRAB_RANGE_FACTOR = 0.55, -- portée d'attrape = hauteur x facteur
+	TITAN_GRAB_WINDUP = 0.9,
+	TITAN_GRAB_COOLDOWN = 2.5,
+	TITAN_GRAB_DAMAGE = 35,
+	TITAN_RETARGET_INTERVAL = 0.5,
+	TITAN_CORPSE_TIME = 4,
+
+	-- Difficulté (prototype : Facile seulement)
+	DIFFICULTY_TITAN_STRENGTH = 1,
+
+	-- Escouade (PNJ)
+	SQUAD_SIZE = 3,
+	SQUAD_BASE_HEALTH = 60, -- + Endurance
+	SQUAD_ZIP_BASE_SPEED = 55, -- + Agilité x facteur
+	SQUAD_ZIP_AGILITY_FACTOR = 0.6,
+	SQUAD_WALK_SPEED = 20,
+	SQUAD_FOLLOW_ZIP_DISTANCE = 35, -- au-delà, le membre « vole » vers le joueur
+	SQUAD_SLASH_RANGE = 6,
+	SQUAD_SLASH_COOLDOWN = 1.6,
+	SQUAD_SLASH_BASE_DAMAGE = 10, -- + Attaque x facteur
+	SQUAD_SLASH_ATTACK_FACTOR = 0.4,
+	SQUAD_ATTACK_SEARCH_RANGE = 200,
+	SQUAD_RESPAWN_TIME = 20, -- membre « blessé » : revient après ce délai (prototype)
+	SQUAD_THINK_INTERVAL = 0.25,
+	SQUAD_ORDER_RATE_PER_SECOND = 4,
 }
 
 return table.freeze(Config)
