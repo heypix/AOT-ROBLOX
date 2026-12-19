@@ -27,4 +27,5 @@ Règle : pour prendre une tâche, mets ton identifiant dans *Pris par*, passe l'
 | T020 | Contrôles mobiles : boutons grappin G/D, boost, frappe, ordres | ui |  | libre |  |
 | T021 | Actions d'équipe liées aux cœurs (Diversion, Jambes, Ravitaillement, Sauvetage, Assaut) | escouade |  | libre |  |
 | T022 | Améliorations d'équipement (Réservoirs, Lames, Câbles, Moteur) | socle |  | libre |  |
-| T023 | Site tableau de bord (GitHub Pages) pour voir toutes les données du jeu | outils | claude-teo | fait | PR #4 |
+| T023 | Site tableau de bord (GitHub Pages) pour voir toutes les données du jeu | outils | claude-teo | fait | main |
+| T024 | Ressources d'UI gratuites (icônes game-icons.net, crédits, police) | ui | claude-teo | fait | main |
