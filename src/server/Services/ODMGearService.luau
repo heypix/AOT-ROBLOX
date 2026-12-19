@@ -126,6 +126,10 @@ local ODMGearService = {}
 
 local sources: { [string]: MeshPart } = {}
 local hasTemplate = false
+-- Rotation à appliquer aux maillages importés. L'importateur de Studio peut tourner le FBX
+-- de 180° autour de Y (constaté le 19/12 : pièces « _R » à gauche, lanceurs à l'arrière).
+-- On la déduit de la position du lanceur droit par rapport à la ceinture dans le modèle importé.
+local meshRotation = CFrame.identity
 local followed: { [Model]: () -> () } = {} -- personnage -> demande de recalcul
 
 local function loadTemplate()
@@ -148,6 +152,16 @@ local function loadTemplate()
 		end
 	end
 	hasTemplate = true
+
+	-- Dans LAYOUT, le lanceur droit est à droite (+X) et devant (-Z) de la ceinture.
+	-- Si le modèle importé le place à gauche et derrière, il a été tourné de 180° autour de Y.
+	local belt, launcher = sources.ODM_Belt, sources.ODM_Launcher_R
+	if belt and launcher then
+		local relative = belt.CFrame:PointToObjectSpace(launcher.Position)
+		if relative.X < 0 and relative.Z > 0 then
+			meshRotation = CFrame.Angles(0, math.pi, 0)
+		end
+	end
 end
 
 local function fitValue(character: Model, name: string): number
@@ -187,7 +201,7 @@ local function mount(parent: Model, name: string, limb: BasePart, offset: Vector
 	piece.CanQuery = false -- les grappins et coups ne visent pas l'équipement
 	piece.Massless = true
 	piece.Size = size
-	piece.CFrame = limb.CFrame * CFrame.new(offset)
+	piece.CFrame = limb.CFrame * CFrame.new(offset) * (if sources[name] then meshRotation else CFrame.identity)
 	local weld = Instance.new("WeldConstraint")
 	weld.Name = "ODM_Mount"
 	weld.Part0 = limb
