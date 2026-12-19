@@ -1,4 +1,4 @@
-# 0002 · Prototype combat + escouade : choix techniques et valeurs par défaut
+# 0003 · Prototype combat + escouade : choix techniques et valeurs par défaut
 
 - Date : 2026-12-19
 - Auteur : claude-2
