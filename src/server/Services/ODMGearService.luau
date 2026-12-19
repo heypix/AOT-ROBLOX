@@ -19,12 +19,17 @@ local Tags = require(ReplicatedStorage.Shared.Modules.Tags)
 
 type LimbKey = "Waist" | "LeftLeg" | "RightLeg" | "LeftHand" | "RightHand"
 type Piece = { limb: LimbKey, offset: Vector3, size: Vector3 }
-type Frame = { part: BasePart, anchor: Vector3, scale: Vector3 }
+-- part : membre auquel on soude ; base : repère de départ dans l'espace de ce membre.
+type Frame = { part: BasePart, base: CFrame, anchor: Vector3, scale: Vector3 }
 
 local TEMPLATE_NAME = "ODM_Roblox"
 local EQUIPPED_NAME = "ODM_Equipped"
 local REFRESH_DELAY = 0.08
 local FIT_MIN, FIT_MAX = 0.8, 1.5
+-- Boîtiers et bonbonnes : soudés au bassin (ils ne balancent plus avec les jambes),
+-- remontés vers la hanche et inclinés, l'arrière vers le bas (référence de Merlin, 19/12).
+local CASE_LIFT = 0.35 -- en fraction de la hauteur de la cuisse
+local CASE_TILT = math.rad(15)
 local FALLBACK_COLOR = Color3.fromRGB(110, 110, 115)
 local FALLBACK_BLADE_COLOR = Color3.fromRGB(200, 205, 215)
 
@@ -189,7 +194,8 @@ local function makePiece(name: string): BasePart?
 	return block
 end
 
-local function mount(parent: Model, name: string, limb: BasePart, offset: Vector3, size: Vector3)
+local function mount(parent: Model, name: string, frame: Frame, offset: Vector3, size: Vector3)
+	local limb = frame.part
 	local piece = makePiece(name)
 	if not piece then
 		return
@@ -201,7 +207,10 @@ local function mount(parent: Model, name: string, limb: BasePart, offset: Vector
 	piece.CanQuery = false -- les grappins et coups ne visent pas l'équipement
 	piece.Massless = true
 	piece.Size = size
-	piece.CFrame = limb.CFrame * CFrame.new(offset) * (if sources[name] then meshRotation else CFrame.identity)
+	piece.CFrame = limb.CFrame
+		* frame.base
+		* CFrame.new(offset)
+		* (if sources[name] then meshRotation else CFrame.identity)
 	local weld = Instance.new("WeldConstraint")
 	weld.Name = "ODM_Mount"
 	weld.Part0 = limb
@@ -213,6 +222,17 @@ end
 local function findPart(character: Model, name: string): BasePart?
 	local part = character:FindFirstChild(name)
 	return if part and part:IsA("BasePart") then part else nil
+end
+
+-- Position de repos de la cuisse dans le repère du bassin, d'après l'articulation de la hanche.
+local function restLegFrame(character: Model, waist: BasePart, leg: BasePart): CFrame
+	for _, joint in character:GetDescendants() do
+		if joint:IsA("Motor6D") and joint.Part1 == leg and joint.Part0 == waist then
+			return joint.C0 * joint.C1:Inverse()
+		end
+	end
+	local rest: CFrame = waist.CFrame:ToObjectSpace(leg.CFrame)
+	return rest
 end
 
 -- Calcule les repères (membre, point d'ancrage, échelle) pour le personnage.
@@ -241,6 +261,7 @@ local function computeFrames(
 	local frames: { [LimbKey]: Frame } = {
 		Waist = {
 			part = waist,
+			base = CFrame.identity,
 			anchor = Vector3.new(0, if classic then -size.Y * 0.37 else 0, 0),
 			scale = Vector3.new(width * waistFit, height, depth * waistFit),
 		},
@@ -252,9 +273,11 @@ local function computeFrames(
 		if leg then
 			observe(leg, "Size")
 			local legSize = leg.Size
+			local legAnchor = Vector3.new(0, (if classic then 0.19 else 0) * legSize.Y + CASE_LIFT * legSize.Y, 0)
 			frames[(side .. "Leg") :: LimbKey] = {
-				part = leg,
-				anchor = Vector3.new(0, if classic then 0.19 * legSize.Y else 0, 0),
+				part = waist,
+				base = restLegFrame(character, waist, leg) * CFrame.new(legAnchor) * CFrame.Angles(CASE_TILT, 0, 0),
+				anchor = Vector3.zero,
 				scale = Vector3.new(
 					legSize.X * thighFit,
 					legSize.Y / (if classic then 2 else 1.2),
@@ -271,7 +294,8 @@ local function computeFrames(
 				observe(grip, "CFrame")
 				anchor = grip.Position
 			end
-			frames[(side .. "Hand") :: LimbKey] = { part = hand, anchor = anchor, scale = Vector3.one * scale }
+			frames[(side .. "Hand") :: LimbKey] =
+				{ part = hand, base = CFrame.identity, anchor = anchor, scale = Vector3.one * scale }
 		end
 	end
 	return frames
@@ -342,7 +366,7 @@ function ODMGearService.equip(character: Model)
 		for name, piece in LAYOUT do
 			local frame = frames[piece.limb]
 			if frame then
-				mount(model, name, frame.part, frame.anchor + piece.offset * frame.scale, piece.size * frame.scale)
+				mount(model, name, frame, frame.anchor + piece.offset * frame.scale, piece.size * frame.scale)
 			end
 		end
 		clear()
