@@ -285,6 +285,9 @@ local function zipToward(member: Member, goal: Vector3, dt: number, arriveDistan
 		return false
 	end
 	setAnchored(member, true)
+	if not member.zipping and member.model then
+		member.model:SetAttribute(Tags.ATTR_ODM_HOOKED, true) -- pose de vol côté clients
+	end
 	member.zipping = true
 	local position = root.Position
 	local offset = goal - position
@@ -357,6 +360,9 @@ local function updateMember(squad: Squad, member: Member, ownerRoot: BasePart, o
 		local arrived = zipToward(member, goal, dt, 3)
 		if arrived and not ownerInAir then
 			member.zipping = false
+			if member.model then
+				member.model:SetAttribute(Tags.ATTR_ODM_HOOKED, false)
+			end
 			setAnchored(member, false)
 		end
 	elseif distance > Config.SQUAD_FOLLOW_ZIP_DISTANCE or (ownerInAir and distance > 15) then

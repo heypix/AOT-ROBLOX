@@ -230,8 +230,25 @@ local function onPlayerRemoving(player: Player)
 	states[player] = nil
 end
 
+-- Attributs vus par tous les clients (pose de vol, fumée de gaz), mis à jour seulement s'ils changent.
+local function publishFlightState(player: Player, state: State)
+	local character = player.Character
+	if not character then
+		return
+	end
+	local hooked = hasHook(state)
+	local boostingNow = hooked and state.boosting and state.gas > 0
+	if character:GetAttribute(Tags.ATTR_ODM_HOOKED) ~= hooked then
+		character:SetAttribute(Tags.ATTR_ODM_HOOKED, hooked)
+	end
+	if character:GetAttribute(Tags.ATTR_ODM_BOOSTING) ~= boostingNow then
+		character:SetAttribute(Tags.ATTR_ODM_BOOSTING, boostingNow)
+	end
+end
+
 local function updateHooks(dt: number)
 	for player, state in states do
+		publishFlightState(player, state)
 		if not hasHook(state) then
 			continue
 		end

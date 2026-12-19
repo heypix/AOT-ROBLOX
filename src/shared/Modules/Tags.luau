@@ -31,4 +31,7 @@ return table.freeze({
 	ATTR_ODM_BLADES = "ODMBlades",
 	ATTR_ODM_WAIST_FIT = "ODMWaistFit",
 	ATTR_ODM_THIGH_FIT = "ODMThighFit",
+	-- État du vol, posé par le serveur sur le personnage (pour les effets vus par tous)
+	ATTR_ODM_HOOKED = "ODMHooked",
+	ATTR_ODM_BOOSTING = "ODMBoosting",
 })

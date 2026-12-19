@@ -10,6 +10,15 @@ local Config = {
 	GRAPPLE_STEER = 6, -- vitesse à laquelle la trajectoire s'aligne sur le câble
 	GRAPPLE_MIN_ANCHOR_DISTANCE = 4, -- en dessous, on arrête de tirer
 	GRAPPLE_RATE_PER_SECOND = 8,
+	GRAPPLE_HOOK_SPEED = 420, -- vitesse du crochet en vol (studs/s), la traction commence à l'impact
+	GRAPPLE_RETRACT_TIME = 0.15, -- durée du rembobinage visuel
+	GRAPPLE_ROPE_SLACK = 3, -- mou du câble pendant le vol du crochet
+
+	-- Sensations de vol (client, visuel seulement)
+	ODM_FOV_BASE = 70,
+	ODM_FOV_MAX_BONUS = 22, -- champ de vision en plus à grande vitesse
+	ODM_FOV_SPEED_START = 40, -- vitesse à partir de laquelle le champ s'élargit
+	ODM_POSE_SPEED = 25, -- vitesse au-dessus de laquelle on prend la pose de vol
 
 	-- Gaz (T003)
 	GAS_MAX = 100,

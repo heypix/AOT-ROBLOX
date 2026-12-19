@@ -1,7 +1,8 @@
 --!strict
 -- T002 + T003 côté client : tir des grappins, traction, boost au gaz.
--- Le client simule la traction (fluidité) et demande l'accroche au serveur,
--- qui peut la refuser ou la couper (GrappleBreak).
+-- Façon SNK : le crochet part du lanceur à la taille, file jusqu'au point visé avec le câble
+-- qui se tend, la traction commence à l'impact, et le crochet se rembobine au relâchement.
+-- Le client simule la traction (fluidité) ; le serveur valide l'accroche et peut la couper.
 -- Commandes : Q = grappin gauche, E = grappin droit (maintenir), Espace = boost.
 
 local CollectionService = game:GetService("CollectionService")
@@ -18,11 +19,20 @@ local GrappleMath = require(ReplicatedStorage.Shared.Modules.GrappleMath)
 local Tags = require(ReplicatedStorage.Shared.Modules.Tags)
 
 type GrappleSide = Types.GrappleSide
+type HookState = "Flying" | "Attached" | "Retracting"
 
 type LocalHook = {
-	part: BasePart,
-	anchor: Attachment,
+	state: HookState,
+	part: BasePart, -- part touchée
+	anchor: Attachment, -- point d'accroche, soudé à la part touchée
+	projectile: BasePart, -- crochet visible qui vole
+	projectileTip: Attachment,
 	rope: Beam,
+	sourceHook: BasePart?, -- crochet de l'équipement caché pendant le vol
+	rotationOffset: CFrame,
+	elapsed: number,
+	duration: number,
+	retractFrom: Vector3,
 }
 
 local KEY_TO_SIDE: { [Enum.KeyCode]: GrappleSide } = {
@@ -31,6 +41,8 @@ local KEY_TO_SIDE: { [Enum.KeyCode]: GrappleSide } = {
 }
 local BOOST_KEY = Enum.KeyCode.Space
 local SIDES: { GrappleSide } = { "Left", "Right" }
+-- Position des lanceurs (devant la taille) par rapport à la racine du personnage.
+local LAUNCHER_OFFSET = Vector3.new(0.9, -0.9, -1.1)
 
 local player = Players.LocalPlayer
 
@@ -70,24 +82,7 @@ local function setBoost(active: boolean)
 	boostState:FireServer(active)
 end
 
-local function removeHook(side: GrappleSide)
-	local hook = hooks[side]
-	if hook then
-		hook.rope:Destroy()
-		hook.anchor:Destroy()
-		hooks[side] = nil
-	end
-	if not hooks.Left and not hooks.Right then
-		setBoost(false)
-	end
-end
-
-local function clearHooks()
-	removeHook("Left")
-	removeHook("Right")
-end
-
-local function handAttachment(root: BasePart, side: GrappleSide): Attachment
+local function launcherAttachment(root: BasePart, side: GrappleSide): Attachment
 	local name = `LocalGrapple{side}`
 	local existing = root:FindFirstChild(name)
 	if existing and existing:IsA("Attachment") then
@@ -95,9 +90,91 @@ local function handAttachment(root: BasePart, side: GrappleSide): Attachment
 	end
 	local attachment = Instance.new("Attachment")
 	attachment.Name = name
-	attachment.Position = Vector3.new(if side == "Left" then -1 else 1, -0.5, 0)
+	local sign = if side == "Left" then -1 else 1
+	attachment.Position = Vector3.new(LAUNCHER_OFFSET.X * sign, LAUNCHER_OFFSET.Y, LAUNCHER_OFFSET.Z)
 	attachment.Parent = root
 	return attachment
+end
+
+-- Crochet de l'équipement ODM visuel (ODMGearService), s'il existe.
+local function findGearHook(character: Model, side: GrappleSide): BasePart?
+	local gear = character:FindFirstChild("ODM_Equipped")
+	local hook = gear and gear:FindFirstChild(if side == "Left" then "ODM_Hook_L" else "ODM_Hook_R")
+	return if hook and hook:IsA("BasePart") then hook else nil
+end
+
+local function makeProjectile(character: Model, root: BasePart, side: GrappleSide): (BasePart, BasePart?, CFrame)
+	local source = findGearHook(character, side)
+	local projectile: BasePart
+	local rotationOffset = CFrame.identity
+	if source then
+		projectile = source:Clone()
+		for _, child in projectile:GetChildren() do
+			if child:IsA("JointInstance") or child:IsA("WeldConstraint") then
+				child:Destroy()
+			end
+		end
+		-- Garde l'orientation du crochet par rapport au corps : il vole « pointe en avant ».
+		rotationOffset = root.CFrame.Rotation:Inverse() * source.CFrame.Rotation
+		source.LocalTransparencyModifier = 1
+	else
+		local spike = Instance.new("Part")
+		spike.Size = Vector3.new(0.25, 0.25, 0.7)
+		spike.Material = Enum.Material.Metal
+		spike.Color = Color3.fromRGB(180, 185, 195)
+		projectile = spike
+	end
+	projectile.Name = `GrappleHook{side}`
+	projectile.Anchored = true
+	projectile.CanCollide = false
+	projectile.CanQuery = false
+	projectile.CanTouch = false
+	projectile.Massless = true
+	return projectile, source, rotationOffset
+end
+
+local function destroyHook(hook: LocalHook)
+	hook.rope:Destroy()
+	hook.projectile:Destroy()
+	hook.anchor:Destroy()
+	if hook.sourceHook then
+		hook.sourceHook.LocalTransparencyModifier = 0
+	end
+end
+
+-- Lance le rembobinage visuel (le crochet revient au lanceur puis disparaît).
+local function retract(side: GrappleSide)
+	local hook = hooks[side]
+	if not hook or hook.state == "Retracting" then
+		return
+	end
+	hook.state = "Retracting"
+	hook.elapsed = 0
+	hook.duration = Config.GRAPPLE_RETRACT_TIME
+	hook.retractFrom = hook.projectile.Position
+	hook.rope.CurveSize0 = Config.GRAPPLE_ROPE_SLACK * 0.5
+	hook.rope.CurveSize1 = -Config.GRAPPLE_ROPE_SLACK * 0.5
+	local stillHooked = false
+	for _, other in SIDES do
+		local h = hooks[other]
+		if h and h.state ~= "Retracting" then
+			stillHooked = true
+		end
+	end
+	if not stillHooked then
+		setBoost(false)
+	end
+end
+
+local function clearHooks()
+	for _, side in SIDES do
+		local hook = hooks[side]
+		if hook then
+			destroyHook(hook)
+			hooks[side] = nil
+		end
+	end
+	setBoost(false)
 end
 
 local function fire(side: GrappleSide)
@@ -127,32 +204,104 @@ local function fire(side: GrappleSide)
 	end
 	local part = result.Instance :: BasePart
 
-	removeHook(side)
+	-- Un ancien câble de ce côté disparaît tout de suite.
+	local previous = hooks[side]
+	if previous then
+		destroyHook(previous)
+		hooks[side] = nil
+	end
+
 	local anchor = Instance.new("Attachment")
 	anchor.Name = "LocalGrappleAnchor"
-	anchor.WorldPosition = result.Position
 	anchor.Parent = part
 	anchor.WorldPosition = result.Position
+
+	local launcher = launcherAttachment(root, side)
+	local projectile, sourceHook, rotationOffset = makeProjectile(character, root, side)
+	local tip = Instance.new("Attachment")
+	tip.Name = "Tip"
+	tip.Parent = projectile
+	projectile.CFrame = CFrame.lookAt(launcher.WorldPosition, result.Position) * rotationOffset
+	projectile.Parent = Workspace
+
 	local rope = Instance.new("Beam")
-	rope.Attachment0 = handAttachment(root, side)
-	rope.Attachment1 = anchor
-	rope.Width0 = 0.15
-	rope.Width1 = 0.15
-	rope.Segments = 1
+	rope.Attachment0 = launcher
+	rope.Attachment1 = tip
+	rope.Width0 = 0.12
+	rope.Width1 = 0.12
+	rope.Segments = 12
+	rope.CurveSize0 = Config.GRAPPLE_ROPE_SLACK
+	rope.CurveSize1 = -Config.GRAPPLE_ROPE_SLACK
 	rope.FaceCamera = true
 	rope.Color = ColorSequence.new(Color3.fromRGB(30, 30, 30))
 	rope.Parent = root
-	hooks[side] = { part = part, anchor = anchor, rope = rope }
 
-	humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
+	local distance = (result.Position - launcher.WorldPosition).Magnitude
+	hooks[side] = {
+		state = "Flying",
+		part = part,
+		anchor = anchor,
+		projectile = projectile,
+		projectileTip = tip,
+		rope = rope,
+		sourceHook = sourceHook,
+		rotationOffset = rotationOffset,
+		elapsed = 0,
+		duration = math.max(distance / Config.GRAPPLE_HOOK_SPEED, 0.03),
+		retractFrom = Vector3.zero,
+	}
 	grappleFire:FireServer(side, part, result.Position)
 end
 
 local function release(side: GrappleSide)
 	if hooks[side] then
-		removeHook(side)
+		retract(side)
 		grappleRelease:FireServer(side)
 	end
+end
+
+local function updateVisual(side: GrappleSide, hook: LocalHook, root: BasePart, dt: number): boolean
+	hook.elapsed += dt
+	local launcherPos = launcherAttachment(root, side).WorldPosition
+	if hook.state == "Retracting" then
+		local alpha = math.clamp(hook.elapsed / hook.duration, 0, 1)
+		local position = hook.retractFrom:Lerp(launcherPos, alpha)
+		local away = hook.retractFrom - launcherPos
+		local facing = if away.Magnitude > 1e-3 then away.Unit else root.CFrame.LookVector
+		hook.projectile.CFrame = CFrame.lookAt(position, position + facing) * hook.rotationOffset
+		if alpha >= 1 then
+			destroyHook(hook)
+			hooks[side] = nil
+		end
+		return false
+	end
+	if not hook.part:IsDescendantOf(Workspace) or hook.anchor.Parent == nil then
+		retract(side)
+		return false
+	end
+	local target = hook.anchor.WorldPosition
+	if hook.state == "Flying" then
+		local alpha = math.clamp(hook.elapsed / hook.duration, 0, 1)
+		local position = launcherPos:Lerp(target, alpha)
+		if (target - position).Magnitude > 1e-3 then
+			hook.projectile.CFrame = CFrame.lookAt(position, target) * hook.rotationOffset
+		end
+		-- Le câble se tend à mesure que le crochet avance.
+		hook.rope.CurveSize0 = Config.GRAPPLE_ROPE_SLACK * (1 - alpha)
+		hook.rope.CurveSize1 = -Config.GRAPPLE_ROPE_SLACK * (1 - alpha)
+		if alpha >= 1 then
+			hook.state = "Attached"
+			hook.rope.CurveSize0 = 0
+			hook.rope.CurveSize1 = 0
+		end
+		return false
+	end
+	-- Accroché : le crochet reste planté, même si la cible bouge (titan).
+	local toTarget = target - launcherPos
+	if toTarget.Magnitude > 1e-3 then
+		hook.projectile.CFrame = CFrame.lookAt(target - toTarget.Unit * 0.2, target) * hook.rotationOffset
+	end
+	return true
 end
 
 local function step(dt: number)
@@ -168,13 +317,9 @@ local function step(dt: number)
 	local count = 0
 	for _, side in SIDES do
 		local hook = hooks[side]
-		if hook then
-			if not hook.part:IsDescendantOf(Workspace) then
-				removeHook(side)
-			else
-				anchorSum += hook.anchor.WorldPosition
-				count += 1
-			end
+		if hook and updateVisual(side, hook, root, dt) then
+			anchorSum += hook.anchor.WorldPosition
+			count += 1
 		end
 	end
 	if count == 0 then
@@ -183,6 +328,9 @@ local function step(dt: number)
 	local anchor = anchorSum / count
 	if (anchor - root.Position).Magnitude < Config.GRAPPLE_MIN_ANCHOR_DISTANCE then
 		return
+	end
+	if humanoid:GetState() ~= Enum.HumanoidStateType.Freefall then
+		humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
 	end
 	local wantsBoost = UserInputService:IsKeyDown(BOOST_KEY) and getGas() > 0
 	setBoost(wantsBoost)
@@ -196,6 +344,17 @@ local function onRopeAdded(rope: Instance)
 	if rope:IsA("Beam") and rope:GetAttribute(Tags.ATTR_OWNER) == player.UserId then
 		rope.Enabled = false
 	end
+end
+
+-- Vrai si au moins un crochet est planté (utilisé par la pose de vol).
+function GrappleController.isAttached(): boolean
+	for _, side in SIDES do
+		local hook = hooks[side]
+		if hook and hook.state == "Attached" then
+			return true
+		end
+	end
+	return false
 end
 
 function GrappleController.Init(_self: any)
@@ -222,7 +381,7 @@ function GrappleController.Start(_self: any)
 	end)
 	Remotes.get("GrappleBreak").OnClientEvent:Connect(function(side: unknown)
 		if side == "Left" or side == "Right" then
-			removeHook(side)
+			retract(side)
 		end
 	end)
 	CollectionService:GetInstanceAddedSignal(Tags.ROPE):Connect(onRopeAdded)

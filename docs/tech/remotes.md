@@ -16,6 +16,6 @@ Tous les handlers serveur passent d'abord par `src/server/Util/RateLimit.luau`.
 ## Attributs répliqués (lecture seule côté client)
 Noms dans `src/shared/Modules/Tags.luau`.
 - Joueur : `Gas`, `BladeDurability`, `BladeSets`, `Kills`, `Order`.
-- Personnage (modèle) : `ODMEnabled`, `ODMBlades`, `ODMWaistFit`, `ODMThighFit` (voir `docs/tech/odm-equipement.md`).
+- Personnage (modèle) : `ODMEnabled`, `ODMBlades`, `ODMWaistFit`, `ODMThighFit` (voir `docs/tech/odm-equipement.md`), `ODMHooked` et `ODMBoosting` (état du vol, posés par le serveur ; aussi `ODMHooked` sur les PNJ qui volent), lus par `ODMFlightController` pour la pose de vol et la fumée de gaz.
 - Titan (tag `Titan`) : `NapeHealth`, `NapeMaxHealth`, `Alive`.
 - Membre d'escouade (tag `SquadMember`, dans `Workspace.Squads.<UserId>`) : `OwnerUserId`, `MemberName`, `MemberClass`, `MemberRarity`, `Order`.
