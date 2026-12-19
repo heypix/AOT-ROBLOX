@@ -13,7 +13,7 @@ Crédits et licences : `assets/CREDITS.md`.
 Roblox n'importe pas le SVG : utiliser les PNG de `png/`. Pour une icône en jeu : importer le PNG dans Studio (Asset Manager), mettre l'`ImageLabel` sur fond transparent et teinter avec `ImageColor3` (blanc pour le HUD, laiton `#B08D57` pour un état actif, par exemple).
 Note l'ID obtenu dans `assets/ASSETS.md`.
 
-Pour un cadre Kenney : `ImageLabel` avec `ScaleType = Slice` et `SliceCenter` réglé sur le centre de l'image, puis `ImageColor3` laiton. Les PNG sont gris clair, donc la teinte prend bien.
+Pour un cadre Kenney : `ImageLabel` avec `ScaleType = Slice` et `SliceCenter` réglé sur le centre de l'image, puis `ImageColor3` laiton. Les PNG sont blancs, donc la teinte prend exactement la couleur choisie. Ils font 48 × 48 px.
 
 ## Police Garamond
 
