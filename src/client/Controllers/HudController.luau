@@ -22,7 +22,7 @@ local player = Players.LocalPlayer
 
 -- Style ----------------------------------------------------------------------
 
-local FONT = Enum.Font.Garamond
+local FONT = Font.new("rbxasset://fonts/families/Merriweather.json", Enum.FontWeight.Bold) -- Garamond n'existe pas en gras
 local WHITE = Color3.fromRGB(245, 242, 235)
 local MUTED = Color3.fromRGB(175, 170, 160)
 local BRASS = Color3.fromRGB(201, 165, 96)
@@ -35,7 +35,7 @@ local GAS_COLOR = Color3.fromRGB(52, 140, 240)
 local BLADE_COLOR = Color3.fromRGB(200, 34, 34)
 local BLADE_USED = Color3.fromRGB(92, 92, 92)
 
-local DESIGN_HEIGHT = 1080 -- hauteur de référence de la maquette
+local DESIGN_HEIGHT = 950 -- un peu plus gros que la maquette 1080p : lisible en fenêtre
 local MIN_SCALE = 0.55 -- en dessous, illisible sur mobile
 local MAX_SCALE = 1.4
 
@@ -113,12 +113,12 @@ end
 local function makeText(parent: Instance, text: string, size: number, color: Color3?): TextLabel
 	local label = Instance.new("TextLabel")
 	label.BackgroundTransparency = 1
-	label.Font = FONT
+	label.FontFace = FONT
 	label.Text = text
 	label.TextSize = size
 	label.TextColor3 = color or WHITE
 	label.TextStrokeColor3 = Color3.new(0, 0, 0)
-	label.TextStrokeTransparency = 0.55 -- ombre légère, pas de cadre (HUD.md)
+	label.TextStrokeTransparency = 0.4 -- ombre légère, pas de cadre (HUD.md)
 	label.AnchorPoint = Vector2.new(0.5, 0.5)
 	label.Size = UDim2.fromOffset(200, size + 6)
 	label.Parent = parent
