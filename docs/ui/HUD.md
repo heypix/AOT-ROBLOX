@@ -1,6 +1,6 @@
 # HUD : référence officielle
 
-Validée par Teo le 2026-12-19. C'est **la** maquette à suivre pour l'interface en jeu (tâche T007).
+Validée par Teo le 2026-12-19. C'est **la** maquette à suivre pour l'interface en jeu (tâche T007 ; doc créée par T025).
 
 ![Maquette de référence du HUD](hud-reference.png)
 
@@ -38,3 +38,5 @@ L'image ci-dessus est une capture de référence. En cas d'écart, c'est Figma q
 
 ## Pour modifier cette référence
 Modifier d'abord la maquette Figma, puis remplacer l'image au même chemin, mettre à jour ce fichier dans le même commit, et prévenir dans `coordination/LOG.md`.
+
+Icônes et cadres libres de droits à utiliser : voir [ressources-gratuites.md](ressources-gratuites.md).

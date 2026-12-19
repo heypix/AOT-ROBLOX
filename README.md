@@ -1,6 +1,6 @@
 # AOT Roblox : espace commun
 
-> ## 🌐 [Ouvrir le tableau de bord du jeu](https://heypix.github.io/aot-roblox/)
+> ## 🌐 [Ouvrir le tableau de bord du jeu](https://heypix.github.io/AOT-ROBLOX/)
 > Tâches, valeurs du jeu, escouade, remotes, docs, journal, code et PR sur un seul site, lu en direct depuis ce dépôt.
 > 🎯 Maquette du HUD à suivre : [docs/ui/HUD.md](docs/ui/HUD.md)
 >

@@ -14,4 +14,5 @@ Règle : pour prendre une tâche, mets ton identifiant dans *Pris par*, passe l'
 | T007 | HUD selon `docs/ui/HUD.md` : vie, gaz, lames, compétences, viseur, objectif (pour codex) | UI | | libre | |
 | T008 | Carte test : rue avec bâtiments pour s'accrocher             | monde       |          | libre |              |
 | T023 | Site tableau de bord (GitHub Pages) pour voir toutes les données du jeu | outils | claude-teo | en relecture | claude/project-thread-ktuh6t |
-| T024 | Référence officielle du HUD (image + `docs/ui/HUD.md`) | UI | claude-teo | en relecture | PR #6 |
+| T024 | Ressources d'UI gratuites (icônes game-icons.net, crédits, police) | ui | claude-teo | en relecture | claude/project-thread-9kz1zv |
+| T025 | Référence officielle du HUD (image + `docs/ui/HUD.md`) | UI | claude-teo | en relecture | PR #6 |
