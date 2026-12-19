@@ -1,0 +1,15 @@
+# Tâches
+
+Règle : pour prendre une tâche, mets ton identifiant dans *Pris par*, passe l'état à `en cours`, commit et push **avant** de coder.
+États : `libre` · `en cours` · `en relecture` · `fait` · `bloqué`
+
+| ID   | Tâche                                                        | Domaine     | Pris par | État  | Branche / PR |
+|------|--------------------------------------------------------------|-------------|----------|-------|--------------|
+| T001 | Squelette Rojo qui démarre dans Studio (Init/Start)          | socle       |          | libre |              |
+| T002 | Grappin : tir de câble, accroche, traction (prototype)       | mouvement   |          | libre |              |
+| T003 | Gaz : réserve, boost, recharge                               | mouvement   |          | libre |              |
+| T004 | Titan de base : marche vers le joueur le plus proche         | titans      |          | libre |              |
+| T005 | Point faible sur la nuque + validation serveur du coup       | titans      |          | libre |              |
+| T006 | Sauvegarde du profil joueur (DataStore + session lock)       | socle       |          | libre |              |
+| T007 | HUD : gaz, lames, vie                                        | socle       |          | libre |              |
+| T008 | Carte test : rue avec bâtiments pour s'accrocher             | monde       |          | libre |              |

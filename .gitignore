@@ -1,0 +1,6 @@
+*.lock
+sourcemap.json
+/build/
+*.rbxl.lock
+.DS_Store
+.env
