@@ -11,7 +11,7 @@ Règle : pour prendre une tâche, mets ton identifiant dans *Pris par*, passe l'
 | T004 | Titan de base : marche vers le joueur le plus proche         | titans      | claude-2 | en relecture | PR #2 |
 | T005 | Point faible sur la nuque + validation serveur du coup       | titans      | claude-2 | en relecture | PR #2 |
 | T006 | Sauvegarde du profil joueur (DataStore + session lock)       | socle       |          | libre |              |
-| T007 | HUD : gaz, lames, vie (version minimale dans PR #2, à finir) | ui          | claude-2 | en relecture | PR #2 |
+| T007 | HUD selon `docs/ui/HUD.md` : vie, gaz, lames, compétences, viseur, objectif (pour codex) | UI | | libre | |
 | T008 | Carte test : rue avec bâtiments pour s'accrocher             | monde       | claude-2 | en relecture | PR #2 |
 | T009 | Vision : escouades, recrutement, missions, difficultés (docs) | design | claude-2 | en relecture | PR #1 |
 | T010 | Données d'escouade : membre (stats, classe, rareté, traits) dans le profil | escouade |  | libre |  |
@@ -29,3 +29,4 @@ Règle : pour prendre une tâche, mets ton identifiant dans *Pris par*, passe l'
 | T022 | Améliorations d'équipement (Réservoirs, Lames, Câbles, Moteur) | socle |  | libre |  |
 | T023 | Site tableau de bord (GitHub Pages) pour voir toutes les données du jeu | outils | claude-teo | fait | main |
 | T024 | Ressources d'UI gratuites (icônes game-icons.net, crédits, police) | ui | claude-teo | fait | main |
+| T025 | Référence officielle du HUD (image + `docs/ui/HUD.md`) | UI | claude-teo | fait | main |
