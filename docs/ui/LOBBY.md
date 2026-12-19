@@ -62,6 +62,10 @@ Le joueur apparaît près de la porte sud, face à la place de la cloche.
 - Coût : 1 Sceau par recrutement. 1 Sceau gratuit par jour, ou 30 Éclats.
 - **Révélation Élite** (~3 s, touche pour passer) : 1) une lettre scellée tombe, la couleur du sceau donne un indice ; 2) le sceau devient doré et éclate (rayons, étincelles, son de cloche, léger tremblement) ; 3) la carte se retourne (portrait, nom, classe, rareté, cœurs de lien). Commune et Rare passent directement à l'étape 3.
 
+## Ressources du pack gratuit utilisées dans les maquettes
+- **Cadres** : Kenney Fantasy UI Borders (CC0), `panel-border-014`, en laiton `#C9A45C`, autour des panneaux principaux. Composant Figma `Cadre/Kenney 014`. En jeu : `ImageLabel`, `ScaleType = Slice` (voir `ressources-gratuites.md`).
+- **Icônes** : 21 icônes game-icons.net (CC BY 3.0) dans les composants `Icône pack/…` : pièces, éclats, sceaux, matériau, titans, durée, cadenas, fermer, et une icône par pièce de la forge (lame, grappin, gaz, vitesse…). Fichiers dans `assets/icons/game-icons/`.
+
 ## Règles techniques (à respecter au codage)
 - Serveur autoritaire : le client demande (`Sonner la cloche`, `Améliorer`, `Recruter`), le serveur vérifie la distance au point d'interaction, le rang, la monnaie, puis décide. **Le résultat d'un tirage est tiré côté serveur avant l'animation.**
 - Les nouveaux remotes vont dans `src/shared/Remotes.luau` et `docs/tech/remotes.md` quand on les code.
