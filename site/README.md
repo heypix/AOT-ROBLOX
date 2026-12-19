@@ -1,6 +1,6 @@
 # Tableau de bord du jeu
 
-En ligne : https://heypix.github.io/aot-roblox/ (publié par `.github/workflows/pages.yml` à chaque changement de `site/` sur `main`).
+En ligne : https://heypix.github.io/AOT-ROBLOX/ (publié par `.github/workflows/pages.yml` à chaque changement de `site/` sur `main`).
 
 Le site ne contient **aucune donnée** : à chaque visite il lit le dépôt sur GitHub (branche `main` ou celle d'une PR,
 au choix dans *Version affichée*). Modifier un fichier du dépôt met donc le site à jour tout seul.

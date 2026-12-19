@@ -1,5 +1,5 @@
 name: Site (GitHub Pages)
-# Publie le dossier site/ sur https://heypix.github.io/aot-roblox/
+# Publie le dossier site/ sur https://heypix.github.io/AOT-ROBLOX/
 # Le site lit les données en direct depuis le dépôt : il suffit de le publier quand site/ change.
 on:
   push:
