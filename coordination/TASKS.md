@@ -14,3 +14,4 @@ Règle : pour prendre une tâche, mets ton identifiant dans *Pris par*, passe l'
 | T007 | HUD : gaz, lames, vie                                        | socle       |          | libre |              |
 | T008 | Carte test : rue avec bâtiments pour s'accrocher             | monde       |          | libre |              |
 | T023 | Site tableau de bord (GitHub Pages) pour voir toutes les données du jeu | outils | claude-teo | en relecture | claude/project-thread-ktuh6t |
+| T024 | Ressources d'UI gratuites (icônes game-icons.net, crédits, police) | ui | claude-teo | en relecture | claude/project-thread-9kz1zv |
