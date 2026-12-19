@@ -7,9 +7,9 @@ Crédits et licences : `assets/CREDITS.md`.
 
 | Ressource | Où | Licence |
 |-----------|----|---------|
-| 49 icônes game-icons.net (lames, grappin, gaz, titans, menus) | `assets/icons/game-icons/` (SVG, blanc sur transparent) | CC BY 3.0 : créditer les auteurs |
+| 49 icônes game-icons.net (lames, grappin, gaz, titans, menus) | `assets/icons/game-icons/` (SVG) et `png/` (256 px, blanc sur transparent) | CC BY 3.0 : créditer les auteurs |
 
-Roblox n'importe pas le SVG : utiliser les PNG 256 px du zip `ui-gratuit/icones-game-icons-png.zip` (fichiers du projet Claude), ou exporter le SVG en PNG. Pour une icône en jeu : importer le PNG dans Studio (Asset Manager), mettre l'`ImageLabel` sur fond transparent et teinter avec `ImageColor3` (blanc pour le HUD, laiton `#B08D57` pour un état actif, par exemple).
+Roblox n'importe pas le SVG : utiliser les PNG de `png/`. Pour une icône en jeu : importer le PNG dans Studio (Asset Manager), mettre l'`ImageLabel` sur fond transparent et teinter avec `ImageColor3` (blanc pour le HUD, laiton `#B08D57` pour un état actif, par exemple).
 Note l'ID obtenu dans `assets/ASSETS.md`.
 
 ## Police Garamond

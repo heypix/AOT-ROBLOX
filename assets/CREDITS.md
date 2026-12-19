@@ -5,7 +5,7 @@ Ce qui demande une attribution doit aussi apparaître dans l'écran « Crédits 
 
 ## Icônes : game-icons.net (CC BY 3.0)
 
-Dossier : `assets/icons/game-icons/` (SVG). Les PNG 256 px sont dans les fichiers du projet Claude (`ui-gratuit/icones-game-icons-png.zip`), car Git LFS ne peut pas être poussé depuis la session cloud.
+Dossier : `assets/icons/game-icons/` (SVG) et `assets/icons/game-icons/png/` (PNG 256 px, via Git LFS).
 Source : https://game-icons.net · dépôt https://github.com/game-icons/icons
 Licence : [Creative Commons BY 3.0](https://creativecommons.org/licenses/by/3.0/). Zeromancer est sous CC0.
 Modification faite par l'équipe : fond noir retiré (icône blanche sur fond transparent), export PNG.
