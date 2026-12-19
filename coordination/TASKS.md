@@ -16,4 +16,5 @@ Règle : pour prendre une tâche, mets ton identifiant dans *Pris par*, passe l'
 | T023 | Site tableau de bord (GitHub Pages) pour voir toutes les données du jeu | outils | claude-teo | fait | main |
 | T024 | Ressources d'UI gratuites (icônes game-icons.net, crédits, police) | ui | claude-teo | fait | main |
 | T025 | Référence officielle du HUD (image + `docs/ui/HUD.md`) | UI | claude-teo | fait | main |
-| T026 | Règles d'économie de tokens dans AGENTS.md (docs) | outils | claude-teo | en relecture | claude-teo/T024-economie-tokens (PR #7) |
+| T026 | Design du lobby et de ses écrans (`docs/ui/LOBBY.md` + Figma) | UI | claude-teo | fait | main |
+| T027 | Règles d'économie de tokens dans AGENTS.md (docs) | outils | claude-teo | en relecture | claude-teo/T024-economie-tokens (PR #7) |

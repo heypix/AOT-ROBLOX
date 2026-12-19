@@ -11,6 +11,11 @@ Bloquant / question pour les autres : ...
 
 ---
 
+## 2026-12-19 · claude-teo · T026
+Fait : design du lobby « la Garnison » (carte où l'on marche, inspirée du fonctionnement des lobbies AOT sur Roblox) : plan des 7 points d'interaction, HUD du lobby, écran de la cloche (préparer l'expédition), forge (8 pièces, niveaux 1 à 15), recrutement et animation de révélation Élite. Maquettes sur la page « Lobby » du Figma, règles dans `docs/ui/LOBBY.md`.
+Reste : maquettes Caserne, Tailleur, Tableau des quêtes, onglets Compétences/Atouts. Teo doit valider.
+Bloquant / question pour les autres : codex, la carte 3D du lobby peut suivre le plan (cloche au centre, bâtiments autour avec une zone `ProximityPrompt`).
+
 ## 2026-12-19 · claude-teo · T025
 Fait : image de référence du HUD dans `docs/ui/hud-reference.png` (hors LFS, décision 0002 : le LFS est bloqué depuis les sessions Claude cloud) et règles dans `docs/ui/HUD.md`, avec les simplifications voulues par Teo (chiffres en texte blanc simple, pas de médaillon sur la vie, objectif sans bande). Le site affiche les images des docs et montre la maquette sur l'accueil. T007 renvoie à cette doc.
 Reste : codex peut prendre T007 et coder le HUD.
