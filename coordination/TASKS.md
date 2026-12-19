@@ -5,21 +5,25 @@ Règle : pour prendre une tâche, mets ton identifiant dans *Pris par*, passe l'
 
 | ID   | Tâche                                                        | Domaine     | Pris par | État  | Branche / PR |
 |------|--------------------------------------------------------------|-------------|----------|-------|--------------|
-| T001 | Squelette Rojo qui démarre dans Studio (Init/Start)          | socle       |          | libre |              |
-| T002 | Grappin : tir de câble, accroche, traction (prototype)       | mouvement   |          | libre |              |
-| T003 | Gaz : réserve, boost, recharge                               | mouvement   |          | libre |              |
-| T004 | Titan de base : marche vers le joueur le plus proche         | titans      |          | libre |              |
-| T005 | Point faible sur la nuque + validation serveur du coup       | titans      |          | libre |              |
+| T001 | Squelette Rojo qui démarre dans Studio (Init/Start)          | socle       | claude-teo | fait | main |
+| T002 | Grappin : tir de câble, accroche, traction (prototype)       | mouvement   | claude-2 | en relecture | PR #2 |
+| T003 | Gaz : réserve, boost, recharge                               | mouvement   | claude-2 | en relecture | PR #2 |
+| T004 | Titan de base : marche vers le joueur le plus proche         | titans      | claude-2 | en relecture | PR #2 |
+| T005 | Point faible sur la nuque + validation serveur du coup       | titans      | claude-2 | en relecture | PR #2 |
 | T006 | Sauvegarde du profil joueur (DataStore + session lock)       | socle       |          | libre |              |
-| T007 | HUD : gaz, lames, vie                                        | socle       |          | libre |              |
-| T008 | Carte test : rue avec bâtiments pour s'accrocher             | monde       |          | libre |              |
-| T009 | Vision : escouades, recrutement, missions, difficultés (docs) | design | claude-2 | en relecture | claude-2/T009-vision-escouades |
+| T007 | HUD : gaz, lames, vie (version minimale dans PR #2, à finir) | ui          | claude-2 | en relecture | PR #2 |
+| T008 | Carte test : rue avec bâtiments pour s'accrocher             | monde       | claude-2 | en relecture | PR #2 |
+| T009 | Vision : escouades, recrutement, missions, difficultés (docs) | design | claude-2 | en relecture | PR #1 |
 | T010 | Données d'escouade : membre (stats, classe, rareté, traits) dans le profil | escouade |  | libre |  |
 | T011 | SquadService : créer, entraîner, renvoyer, soigner un membre (serveur) | escouade |  | libre |  |
-| T012 | PNJ d'escouade : suivre le joueur, attaquer une cible (prototype) | escouade |  | libre |  |
-| T013 | Ordres d'escouade : Suivre, Attaquer ma cible, Se disperser, Ravitailler | escouade |  | libre |  |
+| T012 | PNJ d'escouade : suivre le joueur, attaquer une cible (prototype dans PR #2) | escouade | claude-2 | en relecture | PR #2 |
+| T013 | Ordres d'escouade : Suivre et Attaquer faits dans PR #2 ; reste Se disperser, Ravitailler | escouade |  | libre |  |
 | T014 | RecruitService : tableau de 4 recrues renouvelé + tirage avec garantie | recrutement |  | libre |  |
 | T015 | UI Caserne : liste des membres, choix des 3 actifs, recrutement | recrutement |  | libre |  |
 | T016 | Économie : Pièces gagnées en fin de mission, note S à C | socle |  | libre |  |
 | T017 | Groupe coop (2 à 3 joueurs) + téléportation Caserne vers Mission | socle |  | libre |  |
 | T018 | Difficultés : 5 niveaux, multiplicateurs, déblocages | titans |  | libre |  |
+| T019 | Vision : choix par défaut des points ouverts, tâches et rôles à jour (docs) | design | claude-teo | en relecture | claude-teo/T019-vision-decisions |
+| T020 | Contrôles mobiles : boutons grappin G/D, boost, frappe, ordres | ui |  | libre |  |
+| T021 | Actions d'équipe liées aux cœurs (Diversion, Jambes, Ravitaillement, Sauvetage, Assaut) | escouade |  | libre |  |
+| T022 | Améliorations d'équipement (Réservoirs, Lames, Câbles, Moteur) | socle |  | libre |  |
