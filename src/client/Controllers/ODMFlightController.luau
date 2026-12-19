@@ -43,12 +43,18 @@ local POSE: { [string]: CFrame } = {
 local POSE_BLEND_SPEED = 6
 local TURN_SPEED = 10
 local FOV_BLEND_SPEED = 4
-local RETICLE_SIZE = 10
+local RETICLE_SIZE = 10 -- point central
+local RETICLE_GAP = 30 -- écart entre les deux crochets ( · )
+local RETICLE_IDLE = Color3.fromRGB(240, 226, 196)
+local RETICLE_IN_RANGE = Color3.fromRGB(120, 235, 140)
+local RETICLE_OUT_OF_RANGE = Color3.fromRGB(235, 95, 80)
 
 local ODMFlightController = {}
 
 local rigs: { [Model]: Rig } = {}
 local reticle: Frame
+local reticleDot: Frame
+local reticleBrackets: { TextLabel } = {}
 local raycastParams = RaycastParams.new()
 raycastParams.FilterType = Enum.RaycastFilterType.Exclude
 
@@ -145,7 +151,7 @@ local function applyPoses(dt: number)
 		rig.weight += (target - rig.weight) * math.clamp(POSE_BLEND_SPEED * dt, 0, 1)
 		if rig.weight > 0.01 then
 			for name, motor in rig.motors do
-				motor.Transform = motor.Transform * CFrame.identity:Lerp(POSE[name], rig.weight)
+				motor.Transform = motor.Transform * CFrame.new():Lerp(POSE[name], rig.weight)
 			end
 		end
 		-- Fumée de gaz quand le serveur dit que ce personnage boost.
@@ -191,7 +197,10 @@ local function updateLocal(dt: number)
 	local reach = Config.GRAPPLE_MAX_DISTANCE + (camera.CFrame.Position - rig.root.Position).Magnitude
 	local result = Workspace:Raycast(ray.Origin, ray.Direction * reach, raycastParams)
 	local inRange = result ~= nil and (result.Position - rig.root.Position).Magnitude <= Config.GRAPPLE_MAX_DISTANCE
-	reticle.BackgroundColor3 = if inRange then Color3.fromRGB(90, 230, 120) else Color3.fromRGB(230, 80, 70)
+	reticleDot.BackgroundColor3 = if inRange then RETICLE_IN_RANGE else RETICLE_OUT_OF_RANGE
+	for _, bracket in reticleBrackets do
+		bracket.TextColor3 = if inRange then RETICLE_IN_RANGE else RETICLE_IDLE
+	end
 end
 
 local function buildReticle()
@@ -199,17 +208,38 @@ local function buildReticle()
 	gui.Name = "GrappleReticle"
 	gui.ResetOnSpawn = false
 	gui.IgnoreGuiInset = true
+	-- Viseur du HUD (docs/ui/HUD.md) : deux crochets fins et un petit point.
 	reticle = Instance.new("Frame")
 	reticle.AnchorPoint = Vector2.new(0.5, 0.5)
-	reticle.Size = UDim2.fromOffset(RETICLE_SIZE, RETICLE_SIZE)
-	reticle.BorderSizePixel = 0
+	reticle.Size = UDim2.fromOffset(RETICLE_GAP * 2, RETICLE_GAP)
+	reticle.BackgroundTransparency = 1
+	reticleDot = Instance.new("Frame")
+	reticleDot.AnchorPoint = Vector2.new(0.5, 0.5)
+	reticleDot.Position = UDim2.fromScale(0.5, 0.5)
+	reticleDot.Size = UDim2.fromOffset(RETICLE_SIZE / 2, RETICLE_SIZE / 2)
+	reticleDot.BorderSizePixel = 0
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(1, 0)
-	corner.Parent = reticle
+	corner.Parent = reticleDot
 	local stroke = Instance.new("UIStroke")
 	stroke.Color = Color3.new(0, 0, 0)
-	stroke.Thickness = 1
-	stroke.Parent = reticle
+	stroke.Transparency = 0.4
+	stroke.Parent = reticleDot
+	reticleDot.Parent = reticle
+	for i, glyph in { "(", ")" } do
+		local bracket = Instance.new("TextLabel")
+		bracket.AnchorPoint = Vector2.new(0.5, 0.5)
+		bracket.Position = UDim2.fromScale(if i == 1 then 0.2 else 0.8, 0.45)
+		bracket.Size = UDim2.fromOffset(RETICLE_GAP, RETICLE_GAP)
+		bracket.BackgroundTransparency = 1
+		bracket.Font = Enum.Font.Garamond
+		bracket.Text = glyph
+		bracket.TextSize = 30
+		bracket.TextColor3 = RETICLE_IDLE
+		bracket.TextStrokeTransparency = 0.6
+		bracket.Parent = reticle
+		table.insert(reticleBrackets, bracket)
+	end
 	reticle.Parent = gui
 	gui.Parent = player:WaitForChild("PlayerGui")
 end
