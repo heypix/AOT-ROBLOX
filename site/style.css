@@ -176,3 +176,6 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .doc h2 { font-size: 21px; margin-top: 20px; }
 .doc h3 { font-size: 17px; margin-top: 24px; }
 .doc h4 { font-size: 15px; }
+.doc img { max-width: 100%; height: auto; border-radius: var(--radius); border: 1px solid var(--line); margin: 8px 0; }
+.hud-ref { display: block; text-decoration: none; }
+.hud-ref img { display: block; width: 100%; max-width: 720px; height: auto; border-radius: var(--radius); margin-bottom: 8px; }

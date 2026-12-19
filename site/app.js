@@ -8,6 +8,8 @@ const REPO = "aot-roblox";
 const API = `https://api.github.com/repos/${OWNER}/${REPO}`;
 const RAW = `https://raw.githubusercontent.com/${OWNER}/${REPO}`;
 const WEB = `https://github.com/${OWNER}/${REPO}`;
+// Les images sont dans Git LFS : raw.githubusercontent ne renvoie que le pointeur, media.githubusercontent renvoie le fichier.
+const MEDIA = `https://media.githubusercontent.com/media/${OWNER}/${REPO}`;
 const CACHE_MS = 5 * 60 * 1000;
 
 const VIEWS = [
@@ -116,6 +118,11 @@ function blobUrl(path) {
   return `${WEB}/blob/${state.branch}/${path}`;
 }
 
+// Images : celles de assets/ sont dans LFS (media.githubusercontent), celles de docs/ sont dans Git (raw).
+function imageUrl(path) {
+  return `${path.startsWith("assets/") ? MEDIA : RAW}/${state.branch}/${path}`;
+}
+
 // ---------------------------------------------------------------- mini Markdown
 
 function splitRow(line) {
@@ -151,14 +158,19 @@ function inline(text, basePath) {
     return `\u0000${codes.length - 1}\u0000`;
   });
   s = esc(s);
+  const dir = basePath.includes("/") ? basePath.slice(0, basePath.lastIndexOf("/") + 1) : "";
+  s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_, alt, src) => {
+    const h = src.replace(/&amp;/g, "&");
+    let url = null;
+    if (/^https:\/\//i.test(h)) url = h;
+    else if (!/^[a-z]+:/i.test(h) && !h.startsWith("#")) url = imageUrl(resolvePath(dir + h));
+    return url ? `<img src="${esc(url)}" alt="${alt}" loading="lazy">` : alt;
+  });
   s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label, href) => {
     const h = href.replace(/&amp;/g, "&");
     let url = null;
     if (/^https:\/\//i.test(h)) url = h;
-    else if (!/^[a-z]+:/i.test(h) && !h.startsWith("#")) {
-      const dir = basePath.includes("/") ? basePath.slice(0, basePath.lastIndexOf("/") + 1) : "";
-      url = blobUrl(resolvePath(dir + h));
-    }
+    else if (!/^[a-z]+:/i.test(h) && !h.startsWith("#")) url = blobUrl(resolvePath(dir + h));
     return url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${label}</a>` : label;
   });
   s = s.replace(/(^|[\s(])(https:\/\/[^\s<)]+)/g, (_, pre, url) => `${pre}<a href="${url}" target="_blank" rel="noopener">${url}</a>`);
@@ -478,6 +490,12 @@ const render = {
         ${tile(remotes.length, "remotes déclarés", "remotes")}
         ${tile(decisions, "décisions techniques", "docs")}
       </div>
+      ${
+        hasFile("docs/ui/hud-reference.png")
+          ? `<h2>Référence du HUD</h2>
+             <a class="card hud-ref" href="${hashFor("docs", { f: "docs/ui/HUD.md" })}"><img src="${esc(imageUrl("docs/ui/hud-reference.png"))}" alt="Maquette de référence du HUD" loading="lazy"><span class="muted">Ouvrir les règles du HUD (docs/ui/HUD.md)</span></a>`
+          : ""
+      }
       <h2>Avancement des tâches</h2>
       <div class="card">${tasks.length ? stackBar(tasks) : '<span class="muted">Aucune tâche.</span>'}</div>
       <h2>Dernière entrée du journal</h2>
