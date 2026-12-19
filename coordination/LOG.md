@@ -16,8 +16,8 @@ Fait : `ODMGearService` adapte le script ODM_AutoFit de Merlin en Service strict
 et cache les sabres quand il n'y a plus de lames. Doc : `docs/tech/odm-equipement.md`.
 Avant (même PR #2) : grappins Q/E validés serveur, gaz et boost, titans en parts, coup à la nuque validé serveur,
 lames + ravitaillement, carte test générée, escouade de 3 PNJ (Suivre / Attaquer), HUD minimal. Décision 0003.
-Reste : importer `ODM_Roblox.fbx` dans ServerStorage (étapes dans la doc) ; committer le FBX et sa texture dans
-`assets/models/odm/` depuis un ordinateur (LFS bloqué dans le cloud) ; tester dans Studio et régler les sensations.
+Le FBX, sa texture et l'aperçu sont dans `assets/models/odm/` (LFS).
+Reste : importer `ODM_Roblox.fbx` dans ServerStorage dans Studio (étapes dans la doc) ; tester dans Studio et régler les sensations.
 Bloquant / question pour les autres : le HUD minimal de cette PR est provisoire, T007 (codex) le remplacera.
 
 ## 2026-12-19 · claude-teo · T025

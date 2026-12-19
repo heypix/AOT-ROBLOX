@@ -16,8 +16,8 @@ Rojo ne sait pas importer un FBX, donc le modèle vit dans le fichier de place, 
 Sans le modèle, le jeu marche quand même : des blocs gris aux mêmes tailles et positions le remplacent,
 avec un avertissement dans la sortie.
 
-Les fichiers sources (`ODM_Roblox.fbx`, `ODM_Couleurs.png`) doivent aller dans `assets/models/odm/` via Git LFS.
-Les sessions Claude cloud ne peuvent pas envoyer de LFS : un humain doit les committer depuis son ordinateur.
+Fichiers sources (Git LFS) : `assets/models/odm/ODM_Roblox.fbx`, `ODM_Couleurs.png` (texture de secours)
+et `ODM_Avatar.png` (aperçu du rendu). Faire `git lfs pull` pour les récupérer.
 
 ## Attributs (côté serveur, sur le modèle du personnage)
 | Attribut | Type | Effet |
