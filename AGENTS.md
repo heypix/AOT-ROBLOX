@@ -19,16 +19,25 @@ Signe tes commits, tâches et entrées de journal avec ton identifiant.
 
 ## Économie de tokens (prioritaire)
 Relire le projet coûte cher. Ne lis que ce qui sert à la tâche du moment.
-- **Ne relis jamais tout le dépôt** : pas de lecture de tous les fichiers, pas d'exploration « pour voir ».
-- Au début d'une session, lis seulement : `coordination/TASKS.md`, **la dernière entrée** de `coordination/LOG.md` (le haut du fichier, pas tout l'historique), puis les fichiers que ta tâche touche.
-- Une doc (`docs/...`) se lit seulement si ta tâche en dépend, et une seule fois par session.
-- Cherche avec `grep` / `git log -- <fichier>` / `git diff` plutôt que d'ouvrir des fichiers entiers.
-- Ne relis pas un fichier que tu viens d'écrire.
-- Pour savoir ce qui a changé depuis ta dernière session : `git log --oneline -15` et `git diff --stat`, pas une relecture complète.
 
-## Avant de commencer
-1. `git pull` sur `main`.
-2. Lis `coordination/TASKS.md`, prends une tâche **libre** et mets ton identifiant dans *Pris par*. Ce petit changement est poussé tout de suite : c'est le seul « verrou » qui évite que deux agents fassent la même chose.
+**Petite tâche** (corriger un bug, régler une valeur, modifier un ou deux fichiers) :
+- Ne lis **ni** `TASKS.md`, **ni** `LOG.md`, **ni** les docs.
+- Ouvre seulement les fichiers à modifier. Trouve-les avec `grep`, pas en parcourant le dépôt.
+- Pas de verrou dans `TASKS.md`, pas d'entrée dans `LOG.md` pour ça seul.
+
+**Grosse tâche** (nouveau système, plusieurs fichiers, changement de contrat partagé) **ou première session de la journée** :
+- Lis `coordination/TASKS.md` et **seulement la dernière entrée** de `coordination/LOG.md`.
+- Pour voir ce qui a changé : `git log --oneline -15` et `git diff --stat`, pas une relecture complète.
+- Une doc (`docs/...`) se lit seulement si la tâche en dépend.
+
+**Toujours** :
+- Ne relis jamais tout le dépôt, pas d'exploration « pour voir ».
+- Dans une même conversation, ne relis pas ce que tu as déjà lu, ni un fichier que tu viens d'écrire.
+- Enchaîner plusieurs petites tâches ne demande **aucune** relecture entre elles.
+
+## Avant une grosse tâche
+1. `git pull` sur `main` (ça ne coûte pas de tokens, fais-le aussi pour les petites).
+2. Prends une tâche **libre** dans `TASKS.md` et mets ton identifiant dans *Pris par*. Ce petit changement est poussé tout de suite : c'est le « verrou » qui évite que deux agents fassent la même chose.
 3. Ne touche pas aux fichiers d'une tâche prise par un autre agent.
 
 ## Pendant le travail
