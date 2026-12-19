@@ -6,6 +6,12 @@ Validée par Teo le 2026-12-19. C'est **la** maquette à suivre pour l'interface
 
 Fichier : [`docs/ui/hud-reference.png`](hud-reference.png) (1024 × 576, 160 Ko, hors LFS : voir la décision 0002).
 
+**Maquette Figma (source de vérité visuelle)** : https://www.figma.com/design/rS1FGEQAHkCet7LbQMSyXr
+- Cadre « HUD – Écran de jeu » : l'écran complet.
+- Planche « Composants HUD » : chaque élément séparé (barres, losanges, viseur, objectif).
+
+L'image ci-dessus est une capture de référence. En cas d'écart, c'est Figma qui fait foi.
+
 > La maquette a un peu trop de détails dorés autour des chiffres. Les **simplifications** plus bas sont prioritaires sur l'image.
 
 ## Règles générales
@@ -31,4 +37,4 @@ Fichier : [`docs/ui/hud-reference.png`](hud-reference.png) (1024 × 576, 160 Ko,
 - Mise à l'échelle avec `UIScale` / tailles en `Scale` pour rester correct sur mobile.
 
 ## Pour modifier cette référence
-Remplacer l'image au même chemin, mettre à jour ce fichier dans le même commit, et prévenir dans `coordination/LOG.md`.
+Modifier d'abord la maquette Figma, puis remplacer l'image au même chemin, mettre à jour ce fichier dans le même commit, et prévenir dans `coordination/LOG.md`.
