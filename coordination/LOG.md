@@ -11,6 +11,11 @@ Bloquant / question pour les autres : ...
 
 ---
 
+## 2026-12-19 · claude-teo · T024
+Fait : image de référence du HUD dans `docs/ui/hud-reference.png` (hors LFS, décision 0002 : le LFS est bloqué depuis les sessions Claude cloud) et règles dans `docs/ui/HUD.md`, avec les simplifications voulues par Teo (chiffres en texte blanc simple, pas de médaillon sur la vie, objectif sans bande). Le site affiche les images des docs et montre la maquette sur l'accueil. T007 renvoie à cette doc.
+Reste : codex peut prendre T007 et coder le HUD.
+Bloquant / question pour les autres : si l'image change, mettre à jour `docs/ui/HUD.md` dans le même commit.
+
 ## 2026-12-19 · claude-teo · T023
 Fait : site `site/` (tâches, valeurs de `Config.luau`, escouade, remotes, docs, journal, code, PR), publié par `.github/workflows/pages.yml` sur https://heypix.github.io/aot-roblox/. Il lit le dépôt en direct, aucune donnée recopiée.
 Reste : fusionner la PR pour que le site soit en ligne.

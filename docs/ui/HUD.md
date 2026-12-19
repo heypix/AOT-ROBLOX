@@ -1,0 +1,34 @@
+# HUD : référence officielle
+
+Validée par Teo le 2026-12-19. C'est **la** maquette à suivre pour l'interface en jeu (tâche T007).
+
+![Maquette de référence du HUD](hud-reference.png)
+
+Fichier : [`docs/ui/hud-reference.png`](hud-reference.png) (1024 × 576, 160 Ko, hors LFS : voir la décision 0002).
+
+> La maquette a un peu trop de détails dorés autour des chiffres. Les **simplifications** plus bas sont prioritaires sur l'image.
+
+## Règles générales
+- **Pas de panneau de fond** : chaque élément flotte directement sur le jeu.
+- Style : métal laiton/doré fin, teintes sombres, lisible sur fond clair comme sur fond sombre.
+- **Aucun emblème, logo ou symbole de l'anime** (voir `AGENTS.md`, Interdits). Nos propres icônes uniquement.
+- Tous les chiffres : texte **blanc**, petit, avec une ombre portée légère (`TextStrokeTransparency` ou ombre douce). **Pas de cadre doré autour.**
+
+## Disposition
+| Zone | Élément | Détails |
+|------|---------|---------|
+| Haut gauche | **Objectif** | Une icône + le texte (ex. « Éliminer le titan »). **Sans la bande dorée derrière.** |
+| Centre | **Viseur** | Deux crochets fins `( )` avec un petit point au centre. |
+| Bas centre | **Barre de vie** | Verte, légèrement courbée (arc vers le haut), embouts laiton en pointe aux deux bouts. La valeur (ex. `100`) est posée **simplement au-dessus** de la barre, **sans médaillon**. |
+| Bas centre, sous la vie | **Compétences** | 5 losanges alignés, une icône blanche dans chacun, touche `1` à `5` en dessous en texte simple (sans cadre). |
+| Bas, à gauche des compétences | **Gaz** | 2 barres verticales bleues (une par bonbonne). Le pourcentage (ex. `83%`) en dessous, texte simple. |
+| Bas, à droite des compétences | **Lames** | 3 lames verticales rouges ; une lame cassée/usée devient grise. Le compte (ex. `2/3`) en dessous, texte simple. |
+
+## Comportement attendu (à affiner pendant T007)
+- Vie, gaz et lames sont **lus depuis l'état envoyé par le serveur** : le HUD affiche, il ne décide rien.
+- Les barres s'animent en douceur (TweenService) quand la valeur change.
+- Compétence en recharge : losange assombri + remplissage progressif.
+- Mise à l'échelle avec `UIScale` / tailles en `Scale` pour rester correct sur mobile.
+
+## Pour modifier cette référence
+Remplacer l'image au même chemin, mettre à jour ce fichier dans le même commit, et prévenir dans `coordination/LOG.md`.
