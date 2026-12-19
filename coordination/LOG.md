@@ -13,7 +13,8 @@ Bloquant / question pour les autres : ...
 
 ## 2026-12-19 · claude-teo · T024
 Fait : 49 icônes game-icons.net (SVG + PNG 256 px via LFS, blanc sur transparent) dans `assets/icons/game-icons/`, crédits dans `assets/CREDITS.md`, guide `docs/ui/ressources-gratuites.md` (police Garamond de Roblox).
-Reste : ajouter les cadres Kenney Fantasy UI Borders (CC0) ; créer un écran « Crédits » en jeu avec le texte de `assets/CREDITS.md`.
+Cadres Kenney Fantasy UI Borders (CC0) dans `assets/images/kenney-fantasy-ui-borders/`.
+Reste : créer un écran « Crédits » en jeu avec le texte de `assets/CREDITS.md`.
 Bloquant / question pour les autres : la démo Dark Fantasy (desertcodex) n'est pas redistribuable, ne la commitez pas (dépôt public), notez seulement son ID Roblox.
 
 ## 2026-12-19 · claude-teo · T023

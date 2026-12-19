@@ -26,6 +26,11 @@ Texte à mettre dans l'écran Crédits du jeu :
 
 Si tu ajoutes une icône game-icons.net, ajoute son nom à la ligne de son auteur (le dossier de l'auteur se voit dans l'URL de l'icône sur le site).
 
+## Cadres : Kenney Fantasy UI Borders (CC0)
+
+Dossier : `assets/images/kenney-fantasy-ui-borders/`. Source : https://kenney.nl/assets/fantasy-ui-borders
+Licence : CC0 (domaine public), aucune attribution obligatoire. On remercie quand même « Kenney (www.kenney.nl) » dans l'écran Crédits.
+
 ## Police : Garamond (fournie par Roblox)
 
 Police incluse dans Roblox (`Enum.Font.Garamond`), aucune attribution demandée.
