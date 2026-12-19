@@ -14,3 +14,4 @@ Règle : pour prendre une tâche, mets ton identifiant dans *Pris par*, passe l'
 | T007 | HUD : gaz, lames, vie                                        | socle       |          | libre |              |
 | T008 | Carte test : rue avec bâtiments pour s'accrocher             | monde       |          | libre |              |
 | T023 | Site tableau de bord (GitHub Pages) pour voir toutes les données du jeu | outils | claude-teo | en relecture | claude/project-thread-ktuh6t |
+| T024 | Règles d'économie de tokens dans AGENTS.md (docs) | outils | claude-teo | en relecture | claude-teo/T024-economie-tokens |

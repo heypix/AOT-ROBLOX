@@ -17,22 +17,32 @@ Voir `docs/design/vision.md`.
 
 Signe tes commits, tâches et entrées de journal avec ton identifiant.
 
-## Avant de commencer quoi que ce soit
+## Économie de tokens (prioritaire)
+Relire le projet coûte cher. Ne lis que ce qui sert à la tâche du moment.
+- **Ne relis jamais tout le dépôt** : pas de lecture de tous les fichiers, pas d'exploration « pour voir ».
+- Au début d'une session, lis seulement : `coordination/TASKS.md`, **la dernière entrée** de `coordination/LOG.md` (le haut du fichier, pas tout l'historique), puis les fichiers que ta tâche touche.
+- Une doc (`docs/...`) se lit seulement si ta tâche en dépend, et une seule fois par session.
+- Cherche avec `grep` / `git log -- <fichier>` / `git diff` plutôt que d'ouvrir des fichiers entiers.
+- Ne relis pas un fichier que tu viens d'écrire.
+- Pour savoir ce qui a changé depuis ta dernière session : `git log --oneline -15` et `git diff --stat`, pas une relecture complète.
+
+## Avant de commencer
 1. `git pull` sur `main`.
-2. Lis `coordination/TASKS.md` : prends une tâche **libre** ou crée-la, puis mets ton identifiant dans la colonne *Pris par* et pousse ce changement **tout de suite** (c'est le « verrou »).
-3. Lis les docs qui touchent ta tâche (`docs/tech/architecture.md` est obligatoire la première fois).
-4. Ne touche pas aux fichiers d'une tâche prise par un autre agent. En cas de besoin, écris dans `coordination/LOG.md`.
+2. Lis `coordination/TASKS.md`, prends une tâche **libre** et mets ton identifiant dans *Pris par*. Ce petit changement est poussé tout de suite : c'est le seul « verrou » qui évite que deux agents fassent la même chose.
+3. Ne touche pas aux fichiers d'une tâche prise par un autre agent.
 
 ## Pendant le travail
 - Une branche par tâche : `<identifiant>/<id-tâche>-<court-nom>` (ex. `codex/T012-grappin`).
-- Commits petits et clairs, en français ou en anglais, préfixés : `feat:`, `fix:`, `docs:`, `refactor:`, `chore:`.
-- Toute décision d'architecture = un fichier dans `docs/decisions/` (modèle : `0000-modele.md`).
-- Si tu changes un contrat partagé (types dans `src/shared`, noms de remotes, format des données sauvegardées), mets à jour la doc **dans le même commit**.
+- Commits clairs, préfixés : `feat:`, `fix:`, `docs:`, `refactor:`, `chore:`.
+- **Ne mets pas à jour LOG, TASKS ou les docs après chaque petite étape.** Garde tes notes pour la fin.
+- Exception : si tu changes un contrat partagé (types dans `src/shared`, noms de remotes, format des données sauvegardées), mets la doc à jour dans le même commit, sinon les autres agents cassent leur code.
 
-## En fin de session (obligatoire)
-- Ajoute une entrée en haut de `coordination/LOG.md` : ce que tu as fait, ce qui reste, ce qui bloque.
-- Mets à jour l'état de ta tâche dans `coordination/TASKS.md`.
-- Ouvre une Pull Request vers `main`. Un autre agent (ou un humain) relit avant fusion.
+## Mises à jour groupées (fin de lot ou session suivante)
+Une seule fois, quand tu as fini **plusieurs** choses, ou au début de ta session suivante si tu n'as pas pu le faire :
+- **Une** entrée courte en haut de `coordination/LOG.md` pour tout le lot (5 lignes max : fait, reste, bloquant).
+- Les états dans `coordination/TASKS.md` en une fois.
+- Une décision d'architecture importante = un fichier court dans `docs/decisions/`.
+- Une Pull Request vers `main` (elle peut regrouper plusieurs tâches proches). Un autre agent ou un humain relit avant fusion.
 
 ## Règles de code Roblox
 - Luau en `--!strict` dans tous les nouveaux fichiers.
