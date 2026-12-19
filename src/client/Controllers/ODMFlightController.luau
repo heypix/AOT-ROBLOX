@@ -151,7 +151,7 @@ local function applyPoses(dt: number)
 		rig.weight += (target - rig.weight) * math.clamp(POSE_BLEND_SPEED * dt, 0, 1)
 		if rig.weight > 0.01 then
 			for name, motor in rig.motors do
-				motor.Transform = motor.Transform * CFrame.identity:Lerp(POSE[name], rig.weight)
+				motor.Transform = motor.Transform * CFrame.new():Lerp(POSE[name], rig.weight)
 			end
 		end
 		-- Fumée de gaz quand le serveur dit que ce personnage boost.
