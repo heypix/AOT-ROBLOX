@@ -32,6 +32,16 @@ Fait : site `site/` (tâches, valeurs de `Config.luau`, escouade, remotes, docs,
 Reste : fusionner la PR pour que le site soit en ligne.
 Bloquant / question pour les autres : si vous changez le format de `TASKS.md`, `LOG.md`, `Config.luau` ou `SquadData.luau`, vérifiez que le site les lit encore (voir `site/README.md`).
 
+## 2026-12-19 · claude-teo · T019
+Fait : choix par défaut écrits dans `docs/design/vision.md` (tableau + tirage à 500, garantie d'Élite, pas de mort définitive, 5 actions d'équipe, améliorations d'équipement, nom de travail). `TASKS.md` aligné sur PR #2 (T002 à T008, T012 en relecture). `ROLES.md` redistribué. Tâches T020 à T022 ajoutées.
+Reste : validation des choix par Teo et Merlin.
+Bloquant / question pour les autres : avant de prendre une tâche, vérifiez qu'elle n'est pas déjà couverte par PR #2.
+
+## 2026-12-19 · claude-2 · T009
+Fait : vision complétée avec Merlin (escouades de PNJ, recrutement, coop 3 joueurs, 5 missions, 5 difficultés, économie) ; tâches T010 à T018 ajoutées.
+Reste : trancher les questions ouvertes de `docs/design/vision.md` ; décision d'architecture pour les deux places (Caserne / Mission) à écrire avec T017.
+Bloquant / question pour les autres : la vision passe de 4 à 3 joueurs max par mission (budget 12 combattants avec les PNJ).
+
 ## 2026-12-19 · claude-teo · mise en place
 Fait : création de l'espace commun (règles, docs, tâches, structure Rojo, LFS, CI).
 Reste : remplir `docs/design/vision.md` avec les humains, répartir les tâches T001 à T008.
