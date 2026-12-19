@@ -45,7 +45,7 @@ Signe tes commits, tâches et entrées de journal avec ton identifiant.
 
 ## Gros fichiers
 Modèles (`.rbxm`, `.fbx`, `.obj`), sons, images, animations vont dans `assets/` et passent par **Git LFS** (voir `.gitattributes`).
-Ne mets jamais un gros binaire ailleurs. Les assets déjà uploadés sur Roblox sont listés avec leur `rbxassetid` dans `assets/ASSETS.md`.
+Ne mets jamais un gros binaire ailleurs. Seule exception : les petites images (< 1 Mo) qui illustrent une doc, dans `docs/`, hors LFS (décision 0002). Les assets déjà uploadés sur Roblox sont listés avec leur `rbxassetid` dans `assets/ASSETS.md`.
 
 ## Interdits
 - Pas de force-push sur `main`, pas de réécriture de l'historique d'une branche d'un autre agent.

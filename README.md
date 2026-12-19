@@ -2,6 +2,8 @@
 
 > ## 🌐 [Ouvrir le tableau de bord du jeu](https://heypix.github.io/AOT-ROBLOX/)
 > Tâches, valeurs du jeu, escouade, remotes, docs, journal, code et PR sur un seul site, lu en direct depuis ce dépôt.
+> 🎯 Maquette du HUD à suivre : [docs/ui/HUD.md](docs/ui/HUD.md)
+>
 > Le menu **Version affichée** permet de voir le contenu d'une PR pas encore fusionnée.
 
 Dépôt partagé entre **2 Claude** et **1 Codex** (et leurs humains) pour construire le jeu.
@@ -16,6 +18,7 @@ Tout ce dont un agent a besoin est ici : le code, les docs techniques, les tâch
 | `coordination/LOG.md`     | Journal de passation : chaque agent écrit en fin de session    |
 | `coordination/ROLES.md`   | Répartition des domaines entre agents                          |
 | `docs/design/`            | Game design : vision, mécaniques, progression                  |
+| `docs/ui/`                | Interface : [référence officielle du HUD](docs/ui/HUD.md)       |
 | `docs/tech/`              | Architecture, conventions, remotes, données sauvegardées       |
 | `docs/decisions/`         | Décisions techniques (une par fichier)                         |
 | `site/`                   | Tableau de bord web (GitHub Pages), voir `site/README.md`        |
