@@ -18,6 +18,7 @@ local Tags = require(ReplicatedStorage.Shared.Modules.Tags)
 local RateLimit = require(script.Parent.Parent.Util.RateLimit)
 local Characters = require(script.Parent.Parent.Util.Characters)
 local TitanService = require(script.Parent.TitanService)
+local ODMGearService = require(script.Parent.ODMGearService)
 
 type SquadOrder = Types.SquadOrder
 type SquadMemberData = Types.SquadMember
@@ -242,6 +243,7 @@ function spawnMember(squad: Squad, member: Member)
 	model:PivotTo(CFrame.new(origin + spawnOffset + Vector3.new(0, 3, 0)))
 	CollectionService:AddTag(model, Tags.SQUAD_MEMBER)
 	model.Parent = squad.folder
+	ODMGearService.equip(model) -- même équipement ODM visuel que les joueurs
 	setAnchored(member, false)
 	if root:CanSetNetworkOwnership() then
 		root:SetNetworkOwner(nil)

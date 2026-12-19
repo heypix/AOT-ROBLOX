@@ -25,4 +25,10 @@ return table.freeze({
 	ATTR_MEMBER_RARITY = "MemberRarity",
 	ATTR_ORDER = "Order",
 	ATTR_SIDE = "Side",
+
+	-- Équipement ODM visuel (attributs sur le modèle du personnage, posés par le serveur)
+	ATTR_ODM_ENABLED = "ODMEnabled",
+	ATTR_ODM_BLADES = "ODMBlades",
+	ATTR_ODM_WAIST_FIT = "ODMWaistFit",
+	ATTR_ODM_THIGH_FIT = "ODMThighFit",
 })

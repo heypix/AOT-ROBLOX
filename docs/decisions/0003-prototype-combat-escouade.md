@@ -25,6 +25,9 @@ puis une escouade de 3 PNJ avec les ordres Suivre / Attaquer. Plusieurs question
 - **Carte test** : générée par `MapService` si `Workspace.TestMap` n'existe pas. Une carte faite dans Studio
   nommée `TestMap` (avec un dossier `TitanSpawns`) prend le dessus.
 
+- **Équipement ODM visuel** : le script ODM_AutoFit de Merlin devient `ODMGearService`, appliqué aussi aux PNJ.
+  Le FBX est importé à la main dans ServerStorage (Rojo ne gère pas les FBX) ; sans lui, blocs de remplacement.
+
 ## Conséquences
 - Les dégâts, kills, gaz et lames sont tous côté serveur : un futur MissionService lit `Kills` et
   `SquadService.getMembers` sans faire confiance au client.

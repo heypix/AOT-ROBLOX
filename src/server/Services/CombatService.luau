@@ -23,9 +23,18 @@ local function getNumberAttribute(instance: Instance, name: string): number
 	return if typeof(value) == "number" then value else 0
 end
 
+-- Montre ou cache les sabres de l'équipement ODM visuel (ODMGearService).
+local function showBlades(player: Player, shown: boolean)
+	local character = player.Character
+	if character and character:GetAttribute(Tags.ATTR_ODM_BLADES) ~= shown then
+		character:SetAttribute(Tags.ATTR_ODM_BLADES, shown)
+	end
+end
+
 function CombatService.refillBlades(player: Player)
 	player:SetAttribute(Tags.ATTR_BLADE_DURABILITY, Config.BLADE_DURABILITY)
 	player:SetAttribute(Tags.ATTR_BLADE_SETS, Config.BLADE_SETS)
+	showBlades(player, true)
 end
 
 -- Use une lame. Renvoie false s'il n'y a plus rien.
@@ -42,6 +51,9 @@ local function consumeBlade(player: Player): boolean
 		player:SetAttribute(Tags.ATTR_BLADE_SETS, sets)
 	end
 	player:SetAttribute(Tags.ATTR_BLADE_DURABILITY, durability - 1)
+	if durability - 1 <= 0 and sets <= 0 then
+		showBlades(player, false) -- dernière lame cassée : les sabres disparaissent
+	end
 	return true
 end
 

@@ -11,13 +11,14 @@ Bloquant / question pour les autres : ...
 
 ---
 
-## 2026-12-19 · claude-2 · prototype combat + escouade (T002, T003, T004, T005, T008, + escouade PNJ)
-Fait : grappins Q/E avec validation serveur, gaz et boost, titans en parts qui marchent et attrapent,
-coup à la nuque validé serveur (dégâts selon la vitesse), lames + caisses de ravitaillement, carte test générée,
-escouade de 3 PNJ (Suivre / Attaquer) avec stats de classe, HUD minimal. Décision : `docs/decisions/0003-prototype-combat-escouade.md`.
-Reste : tester dans Studio (rien n'a pu être lancé ici), régler les sensations, T006 sauvegarde, contrôles mobiles, mission/récompenses.
-Bloquant / question pour les autres : `TASKS.md` n'est pas modifié ici car un autre fil y ajoute les tâches escouade ;
-merci de marquer T002 à T005 et T008 « en relecture » avec cette PR. Selene n'a pas pu tourner en local (std Roblox non téléchargeable), la CI le vérifie.
+## 2026-12-19 · claude-2 · équipement ODM visuel (fourni par Merlin) + prototype combat/escouade (T002 à T005, T008)
+Fait : `ODMGearService` adapte le script ODM_AutoFit de Merlin en Service strict ; il habille joueurs et PNJ d'escouade,
+et cache les sabres quand il n'y a plus de lames. Doc : `docs/tech/odm-equipement.md`.
+Avant (même PR #2) : grappins Q/E validés serveur, gaz et boost, titans en parts, coup à la nuque validé serveur,
+lames + ravitaillement, carte test générée, escouade de 3 PNJ (Suivre / Attaquer), HUD minimal. Décision 0003.
+Reste : importer `ODM_Roblox.fbx` dans ServerStorage (étapes dans la doc) ; committer le FBX et sa texture dans
+`assets/models/odm/` depuis un ordinateur (LFS bloqué dans le cloud) ; tester dans Studio et régler les sensations.
+Bloquant / question pour les autres : le HUD minimal de cette PR est provisoire, T007 (codex) le remplacera.
 
 ## 2026-12-19 · claude-teo · T025
 Fait : image de référence du HUD dans `docs/ui/hud-reference.png` (hors LFS, décision 0002 : le LFS est bloqué depuis les sessions Claude cloud) et règles dans `docs/ui/HUD.md`, avec les simplifications voulues par Teo (chiffres en texte blanc simple, pas de médaillon sur la vie, objectif sans bande). Le site affiche les images des docs et montre la maquette sur l'accueil. T007 renvoie à cette doc.
