@@ -172,11 +172,18 @@ local function spawnTitan(position: Vector3, strength: number, opts: SpawnOption
 	local iron = Color3.fromRGB(54, 57, 62)
 	local brass = Color3.fromRGB(162, 114, 62)
 	local coal = Color3.fromRGB(45, 37, 34)
-	local hair = if skin == SKIN_TONES[2] then Color3.fromRGB(94,57,38) else coal
+	local hair = if skin == SKIN_TONES[2] then Color3.fromRGB(94, 57, 38) else coal
 	local V = Vector3.new
-	local function trim(name: string, offset: Vector3, size: Vector3, color: Color3, angle: number?, mat: Enum.Material?)
+	local function trim(
+		name: string,
+		offset: Vector3,
+		size: Vector3,
+		color: Color3,
+		angle: number?,
+		mat: Enum.Material?
+	)
 		local a = makeBodyPart(name, size * scale, color, model)
-		a.CFrame = CFrame.new(offset * scale) * CFrame.Angles(0,0,angle or 0)
+		a.CFrame = CFrame.new(offset * scale) * CFrame.Angles(0, 0, angle or 0)
 		a.Material = mat or Enum.Material.SmoothPlastic
 		a.CanQuery = false
 		a.CastShadow = false
@@ -184,18 +191,25 @@ local function spawnTitan(position: Vector3, strength: number, opts: SpawnOption
 	parts.Torso.Color = Color3.fromRGB(109, 66, 54)
 	parts.LeftLeg.Color = iron
 	parts.RightLeg.Color = iron
-	trim("Ceinture",V(0,9.55,0),V(6.23,1.05,3.8),coal)
-	trim("Boucle",V(0,9.55,-1.96),V(1.37,.87,.25),brass,0,Enum.Material.Metal)
-	trim("Sangle",V(0,13,-1.84),V(.74,7.45,.24),coal,.77)
-	trim("Cheveux",V(0,19.86,0),V(4.32,.93,4.22),hair)
-	trim("Mâchoire",V(0,16.75,-1.93),V(2.84,.85,.39),coal)
-	trim("Dents",V(0,16.82,-2.14),V(2.41,.4,.1),Color3.fromRGB(216,194,163))
-	for sign=-1,1,2 do
-		trim("Tempe",V(sign*1.94,18.96,.21),V(.54,1.75,3.93),hair)
-		trim("Mèche",V(sign*1.16,19.59,-2.04),V(1.74,.81,.41),hair,sign*.31)
-		trim("Arcade",V(sign*.92,18.24,-2.04),V(1.28,.6,.18),coal,sign*.24)
-		trim("Regard",V(sign*.92,18.17,-2.15),V(.65,.22,.11),Color3.fromRGB(255,154,65),sign*.2,Enum.Material.Neon)
-		trim("Rivet",V(sign*2.35,9.57,-1.97),V(.3,.3,.2),brass)
+	trim("Ceinture", V(0, 9.55, 0), V(6.23, 1.05, 3.8), coal)
+	trim("Boucle", V(0, 9.55, -1.96), V(1.37, 0.87, 0.25), brass, 0, Enum.Material.Metal)
+	trim("Sangle", V(0, 13, -1.84), V(0.74, 7.45, 0.24), coal, 0.77)
+	trim("Cheveux", V(0, 19.86, 0), V(4.32, 0.93, 4.22), hair)
+	trim("Mâchoire", V(0, 16.75, -1.93), V(2.84, 0.85, 0.39), coal)
+	trim("Dents", V(0, 16.82, -2.14), V(2.41, 0.4, 0.1), Color3.fromRGB(216, 194, 163))
+	for sign = -1, 1, 2 do
+		trim("Tempe", V(sign * 1.94, 18.96, 0.21), V(0.54, 1.75, 3.93), hair)
+		trim("Mèche", V(sign * 1.16, 19.59, -2.04), V(1.74, 0.81, 0.41), hair, sign * 0.31)
+		trim("Arcade", V(sign * 0.92, 18.24, -2.04), V(1.28, 0.6, 0.18), coal, sign * 0.24)
+		trim(
+			"Regard",
+			V(sign * 0.92, 18.17, -2.15),
+			V(0.65, 0.22, 0.11),
+			Color3.fromRGB(255, 154, 65),
+			sign * 0.2,
+			Enum.Material.Neon
+		)
+		trim("Rivet", V(sign * 2.35, 9.57, -1.97), V(0.3, 0.3, 0.2), brass)
 	end
 	local nape = makeBodyPart("Nape", NAPE_SIZE * scale, Color3.fromRGB(170, 60, 60), model)
 	nape.Material = Enum.Material.Neon
@@ -329,9 +343,9 @@ local function poseLimbs(titan: Titan, dt: number)
 	local reach = 0
 	if titan.state == "Windup" then
 		local t = math.clamp(titan.stateTime / Config.TITAN_GRAB_WINDUP, 0, 1)
-		reach = 1.53 * t^3 - 0.52 * math.sin(t * math.pi)
+		reach = 1.53 * t ^ 3 - 0.52 * math.sin(t * math.pi)
 	elseif titan.state == "Recover" then
-		reach = 1.53 * (1 - math.clamp(titan.stateTime / 0.78, 0, 1))^2
+		reach = 1.53 * (1 - math.clamp(titan.stateTime / 0.78, 0, 1)) ^ 2
 	end
 	if titan.reach then
 		reach = titan.reach
@@ -341,11 +355,15 @@ local function poseLimbs(titan: Titan, dt: number)
 		local arm = if side == 1 then titan.limbs.RightArm else titan.limbs.LeftArm
 		local angle = step * side * 0.39
 		local lift = 0.48 * math.max(0, side * math.cos(titan.walkPhase)) * titan.stride
-		leg.CFrame = base * CFrame.new(1.4 * side * scale, (9 + lift) * scale, 0)
-			* CFrame.Angles(angle, 0, 0) * CFrame.new(0, -4.5 * scale, 0)
+		leg.CFrame = base
+			* CFrame.new(1.4 * side * scale, (9 + lift) * scale, 0)
+			* CFrame.Angles(angle, 0, 0)
+			* CFrame.new(0, -4.5 * scale, 0)
 		local swing = -angle * 0.83 + (if side == 1 then reach else -reach * 0.28)
-		arm.CFrame = base * CFrame.new(4 * side * scale, 16 * scale, 0)
-			* CFrame.Angles(swing, 0, side * 0.09) * CFrame.new(0, -4 * scale, 0)
+		arm.CFrame = base
+			* CFrame.new(4 * side * scale, 16 * scale, 0)
+			* CFrame.Angles(swing, 0, side * 0.09)
+			* CFrame.new(0, -4 * scale, 0)
 	end
 end
 

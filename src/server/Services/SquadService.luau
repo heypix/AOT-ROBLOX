@@ -172,7 +172,13 @@ local LINES: { [string]: { string } } = {
 	kill = { "Il tombe !", "Un de moins !", "Nuque tranchée !", "Au suivant !" },
 	dodge = { "Raté, géant !", "Pas aujourd'hui !", "Trop lent !", "Ouf… de justesse." },
 	gas = { "Plus de gaz, je recharge !", "Je file au ravitaillement !", "Réservoirs vides !" },
-	idle = { "Calme… trop calme.", "Garde l'œil ouvert.", "Mes lames sont affûtées.", "Belle journée pour une expédition.", "Les murs ne nous protégeront pas toujours." },
+	idle = {
+		"Calme… trop calme.",
+		"Garde l'œil ouvert.",
+		"Mes lames sont affûtées.",
+		"Belle journée pour une expédition.",
+		"Les murs ne nous protégeront pas toujours.",
+	},
 }
 local CLASS_LINES: { [string]: { [string]: { string } } } = {
 	Scout = { spot = { "Je passe par le flanc !", "Je l'occupe, frappez !" }, idle = { "Je vois loin d'ici." } },
@@ -507,7 +513,11 @@ local function flyStep(member: Member, goal: Vector3, dt: number, wantBoost: boo
 		local block = if toG.Magnitude > 6 then Workspace:Raycast(pos, toG, rayParams) else nil
 		if block and (block.Position - goal).Magnitude > 6 then
 			local hp = block.Position
-			local top = Workspace:Raycast(Vector3.new(hp.X, math.max(pos.Y, goal.Y) + 250, hp.Z), Vector3.new(0, -300, 0), rayParams)
+			local top = Workspace:Raycast(
+				Vector3.new(hp.X, math.max(pos.Y, goal.Y) + 250, hp.Z),
+				Vector3.new(0, -300, 0),
+				rayParams
+			)
 			local roof = if top then top.Position.Y else hp.Y + 30
 			local flat = Vector3.new(toG.X, 0, toG.Z)
 			flat = if flat.Magnitude > 1e-3 then flat.Unit else Vector3.zero
@@ -823,7 +833,9 @@ local function followGoal(member: Member, ownerRoot: BasePart, inAir: boolean): 
 	if inAir then
 		local v = ownerRoot.AssemblyLinearVelocity
 		local flat = Vector3.new(v.X, 0, v.Z)
-		local look = if flat.Magnitude > 5 then flat.Unit else Vector3.new(ownerRoot.CFrame.LookVector.X, 0, ownerRoot.CFrame.LookVector.Z).Unit
+		local look = if flat.Magnitude > 5
+			then flat.Unit
+			else Vector3.new(ownerRoot.CFrame.LookVector.X, 0, ownerRoot.CFrame.LookVector.Z).Unit
 		local basis = CFrame.lookAt(Vector3.zero, look)
 		local offset = AIR_OFFSETS[member.slot] or Vector3.zero
 		-- on vise un peu devant pour suivre le rythme du joueur
@@ -931,7 +943,8 @@ local function updateMember(squad: Squad, member: Member, ownerRoot: BasePart, o
 		if flat.Magnitude < 1e-3 then
 			flat = Vector3.new(0, 0, -1)
 		end
-		root.CFrame = CFrame.lookAt(root.Position + Vector3.new(0, 1.5, 0), root.Position + Vector3.new(0, 1.5, 0) + flat)
+		root.CFrame =
+			CFrame.lookAt(root.Position + Vector3.new(0, 1.5, 0), root.Position + Vector3.new(0, 1.5, 0) + flat)
 		root.AssemblyAngularVelocity = Vector3.zero
 		humanoid.PlatformStand = false
 		humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
@@ -998,8 +1011,12 @@ local function updateMember(squad: Squad, member: Member, ownerRoot: BasePart, o
 			flyStep(member, goal, dt, false, napePos)
 			local cooldown = Config.SQUAD_SLASH_COOLDOWN * (1.2 - member.data.stats.agility / 250)
 			local ready = os.clock() - member.lastSlash >= cooldown
-			if ready and math.abs(member.orbitAngle) < 0.9 and (here - goal).Magnitude < 10
-				and rng:NextNumber() < p.aggression * dt * 3 then
+			if
+				ready
+				and math.abs(member.orbitAngle) < 0.9
+				and (here - goal).Magnitude < 10
+				and rng:NextNumber() < p.aggression * dt * 3
+			then
 				setMode(member, "Strike")
 				setAttr(member, "BotCharge", true)
 			end
@@ -1092,8 +1109,11 @@ local function updateMember(squad: Squad, member: Member, ownerRoot: BasePart, o
 				humanoid:MoveTo(goal) -- enchaîne la course vers sa place
 			end
 		end
-	elseif distance > math.max(Config.SQUAD_FOLLOW_ZIP_DISTANCE, 70) or (wantAir and distance > 45)
-		or (goal.Y - here.Y > 10 and distance > 4) then
+	elseif
+		distance > math.max(Config.SQUAD_FOLLOW_ZIP_DISTANCE, 70)
+		or (wantAir and distance > 45)
+		or (goal.Y - here.Y > 10 and distance > 4)
+	then
 		-- (but en hauteur : toit, rebord... il monte au grappin)
 		-- grappin seulement pour une vraie distance : sinon il court
 		takeOff(member)

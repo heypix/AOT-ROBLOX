@@ -1485,7 +1485,9 @@ function Mission.begin(context: any)
 	for _, player in context.participants() do
 		cueTo(player, "Init", { origin = Set.origin(), data = true })
 	end
-	runFrom(1)
+	setCheckpoint(Data.START, Data.START_YAW)
+	local DevFlags = require(script.Parent.Parent.Util.DevFlags)
+	runFrom(math.clamp(DevFlags.MISSION01_START_PHASE, 1, #PHASES))
 end
 
 function Mission.spawnFor(player: Player): CFrame

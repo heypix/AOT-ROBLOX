@@ -835,6 +835,44 @@ function MissionService.Start(_self: any)
 	Remotes.get("MissionRequest").OnServerEvent:Connect(onRequest)
 	TitanService.Killed:Connect(onTitanKilledModel)
 	Players.PlayerRemoving:Connect(onPlayerRemoving)
+	-- Tests dans Studio uniquement (voir Util/DevFlags).
+	local DevFlags = require(script.Parent.Parent.Util.DevFlags)
+	local sink = DevFlags.LOG_SINK
+	if sink then
+		local HttpService = game:GetService("HttpService")
+		local LogService = game:GetService("LogService")
+		local buffer: { string } = {}
+		local batch = 0
+		LogService.MessageOut:Connect(function(message: string, kind: Enum.MessageType)
+			table.insert(buffer, `[{kind.Name}] {message}`)
+		end)
+		task.spawn(function()
+			while true do
+				task.wait(2)
+				if #buffer > 0 then
+					batch += 1
+					local body = table.concat(buffer, "\n")
+					table.clear(buffer)
+					pcall(HttpService.PostAsync, HttpService, `{sink}/log{batch}`, body)
+				end
+			end
+		end)
+	end
+	if DevFlags.MISSION01_AUTOSTART then
+		local function autostart(player: Player)
+			local character = player.Character or player.CharacterAdded:Wait()
+			character:WaitForChild("HumanoidRootPart", 10)
+			task.wait(5)
+			local mission = MissionData.get("rempart_patrouille")
+			if phase == "Idle" and mission and player.Parent then
+				startBriefing(player, mission)
+			end
+		end
+		Players.PlayerAdded:Connect(autostart)
+		for _, player in Players:GetPlayers() do
+			task.spawn(autostart, player)
+		end
+	end
 end
 
 -- Lecture seule pour les autres services (ex. HUD serveur, économie T016).
