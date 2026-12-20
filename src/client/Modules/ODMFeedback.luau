@@ -90,6 +90,7 @@ function ODMFeedback.build(playerGui: Instance)
 	end
 	gui.Parent = playerGui
 	linesGui = gui
+	print("[ODM] balancier + sons chargés")
 end
 
 local function placeLine(line: Frame, angle: number, viewport: Vector2)

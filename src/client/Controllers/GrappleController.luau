@@ -19,6 +19,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
 local GrappleMath = require(ReplicatedStorage.Shared.Modules.GrappleMath)
 local Tags = require(ReplicatedStorage.Shared.Modules.Tags)
+script.Parent.Parent:WaitForChild("Modules"):WaitForChild("ODMFeedback") -- répliqué à part : on attend
 local ODMFeedback = require(script.Parent.Parent.Modules.ODMFeedback)
 
 type GrappleSide = Types.GrappleSide

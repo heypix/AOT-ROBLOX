@@ -18,6 +18,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Tags = require(ReplicatedStorage.Shared.Modules.Tags)
 local GrappleController = require(script.Parent.GrappleController)
+script.Parent.Parent:WaitForChild("Modules"):WaitForChild("ODMFeedback") -- répliqué à part : on attend
 local ODMFeedback = require(script.Parent.Parent.Modules.ODMFeedback)
 
 type Rig = {
