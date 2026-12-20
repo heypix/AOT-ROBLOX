@@ -474,6 +474,27 @@ function SquadService.Start(_self: any)
 	end)
 end
 
+-- Téléporte les membres valides de l'escouade autour d'un point (départ et retour de mission).
+function SquadService.teleport(player: Player, origin: CFrame)
+	local squad = squads[player]
+	if not squad then
+		return
+	end
+	for _, member in squad.members do
+		local model = member.model
+		if model and not member.downed then
+			setRope(member, nil)
+			member.zipping = false
+			member.target = nil
+			local offset = SLOT_OFFSETS[member.slot] or Vector3.zero
+			model:PivotTo(origin * CFrame.new(offset + Vector3.new(0, 3, 0)))
+			if member.root then
+				member.root.AssemblyLinearVelocity = Vector3.zero
+			end
+		end
+	end
+end
+
 -- Membres d'escouade d'un joueur (lecture seule, pour les futurs services : missions, sauvegarde).
 function SquadService.getMembers(player: Player): { SquadMemberData }
 	local squad = squads[player]

@@ -7,6 +7,13 @@ return table.freeze({
 	SUPPLY = "SupplyCrate",
 	ROPE = "GrappleRope",
 
+	-- QG et missions (noms des instances construites par QGService)
+	QG_NAME = "QG",
+	MISSION_BOARD = "MissionBoard", -- BasePart, la face avant (LookVector) regarde la salle
+	MISSION_ZONE = "MissionZone", -- BasePart au sol, porte le ProximityPrompt
+	MISSION_NOTES = "MissionNotes", -- Folder de notes (attribut MissionId)
+	ATTR_MISSION_ID = "MissionId",
+
 	-- Attributs du joueur (répliqués, lecture seule côté client)
 	ATTR_GAS = "Gas",
 	ATTR_BLADE_DURABILITY = "BladeDurability",

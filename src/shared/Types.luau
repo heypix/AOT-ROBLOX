@@ -27,4 +27,53 @@ export type SquadMember = {
 	stats: SquadStats,
 }
 
+-- Missions (T028) ------------------------------------------------------------
+
+export type MissionDifficulty = "Easy" | "Normal" | "Hard" | "Extreme" | "Nightmare"
+
+export type MissionDefinition = {
+	id: string,
+	name: string,
+	zone: string,
+	difficulty: MissionDifficulty,
+	briefing: string,
+	titanCount: number, -- titans à abattre pour réussir
+	maxAlive: number, -- titans présents en même temps
+	timeLimit: number, -- secondes
+	titanStrength: number, -- multiplie la vie de la nuque et les dégâts des titans
+	rewardCoins: number,
+	rewardXp: number,
+}
+
+export type MissionPhase = "Idle" | "Briefing" | "Active" | "Ended"
+
+-- État de l'expédition du serveur, envoyé à tous les clients.
+export type MissionStatus = {
+	phase: MissionPhase,
+	missionId: string?,
+	participants: { number }, -- UserId
+	participantNames: { string },
+	kills: number,
+	target: number,
+	departAt: number?, -- Workspace:GetServerTimeNow()
+	endsAt: number?,
+}
+
+export type MissionResult = {
+	missionId: string,
+	success: boolean,
+	reason: string,
+	kills: number,
+	target: number,
+	duration: number,
+	rewardCoins: number,
+	rewardXp: number,
+}
+
+-- MissionEvent (serveur -> client) : (kind, payload)
+export type MissionEventKind = "Status" | "Travel" | "Result" | "Notice"
+
+-- MissionRequest (client -> serveur) : (action, missionId?)
+export type MissionAction = "Start" | "Join" | "Leave" | "Sync"
+
 return {}

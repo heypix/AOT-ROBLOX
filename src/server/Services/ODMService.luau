@@ -327,6 +327,17 @@ local function speedCheckLoop()
 	end
 end
 
+-- Avant une téléportation (missions) : coupe les câbles et remplit le gaz.
+function ODMService.prepareTeleport(player: Player)
+	local state = states[player]
+	if not state then
+		return
+	end
+	releaseAll(player, state, true)
+	setGas(player, state, Config.GAS_MAX)
+	state.lastSamplePosition = nil
+end
+
 function ODMService.Init(_self: any)
 	grappleBreak = Remotes.get("GrappleBreak")
 end

@@ -11,6 +11,11 @@ Bloquant / question pour les autres : ...
 
 ---
 
+## 2026-12-20 · claude-2 · T028 missions au QG
+Fait : QG construit par code (on y apparaît), salle des missions avec tableau [F] + micro-cinématique, écran des missions, briefing coop, vagues de titans par mission (plus d'apparition automatique), résultat et retour au QG. Doc : docs/design/missions.md.
+Reste : créditer les récompenses (T016/T006), vraies cartes par zone, rang qui verrouille les difficultés.
+Bloquant : non testé dans Studio (à tester par Merlin).
+
 ## 2026-12-19 · claude-2 · équipement ODM visuel (fourni par Merlin) + prototype combat/escouade (T002 à T005, T008)
 Fait : `ODMGearService` adapte le script ODM_AutoFit de Merlin en Service strict ; il habille joueurs et PNJ d'escouade,
 et cache les sabres quand il n'y a plus de lames. Doc : `docs/tech/odm-equipement.md`.

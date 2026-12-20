@@ -1,0 +1,130 @@
+--!strict
+-- T028 : missions affichées au tableau du QG. Données seulement, lues par le serveur et le client.
+-- Toutes les zones utilisent la carte test (MapService) tant que les vraies cartes n'existent pas.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Types = require(ReplicatedStorage.Shared.Types)
+
+type MissionDefinition = Types.MissionDefinition
+type MissionDifficulty = Types.MissionDifficulty
+
+export type DifficultyInfo = {
+	label: string,
+	rank: string, -- rang conseillé (le rang n'est pas encore codé)
+	color: Color3,
+	order: number,
+}
+
+local DIFFICULTIES: { [MissionDifficulty]: DifficultyInfo } = {
+	Easy = { label = "Facile", rank = "E-", color = Color3.fromRGB(120, 190, 110), order = 1 },
+	Normal = { label = "Normal", rank = "E+", color = Color3.fromRGB(110, 160, 215), order = 2 },
+	Hard = { label = "Difficile", rank = "D+", color = Color3.fromRGB(225, 165, 70), order = 3 },
+	Extreme = { label = "Extrême", rank = "B+", color = Color3.fromRGB(215, 90, 60), order = 4 },
+	Nightmare = { label = "Cauchemar", rank = "A+", color = Color3.fromRGB(170, 30, 40), order = 5 },
+}
+
+local MISSIONS: { MissionDefinition } = {
+	{
+		id = "rempart_patrouille",
+		name = "Patrouille du Rempart",
+		zone = "Quartier du Rempart",
+		difficulty = "Easy",
+		briefing = "Deux titans ont franchi la porte est. Abattez-les avant qu'ils n'atteignent les maisons.",
+		titanCount = 4,
+		maxAlive = 2,
+		timeLimit = 6 * 60,
+		titanStrength = 0.8,
+		rewardCoins = 120,
+		rewardXp = 60,
+	},
+	{
+		id = "rempart_marche",
+		name = "Brèche au marché",
+		zone = "Quartier du Rempart",
+		difficulty = "Normal",
+		briefing = "Une brèche s'est ouverte près du marché. Tenez la place le temps que les civils évacuent.",
+		titanCount = 8,
+		maxAlive = 3,
+		timeLimit = 8 * 60,
+		titanStrength = 1,
+		rewardCoins = 250,
+		rewardXp = 120,
+	},
+	{
+		id = "port_brume",
+		name = "Nettoyage du Port de Brume",
+		zone = "Port de Brume",
+		difficulty = "Normal",
+		briefing = "Le brouillard cache les titans qui rôdent sur les quais. Restez groupés et visez la nuque.",
+		titanCount = 10,
+		maxAlive = 4,
+		timeLimit = 9 * 60,
+		titanStrength = 1.1,
+		rewardCoins = 320,
+		rewardXp = 150,
+	},
+	{
+		id = "foret_chasse",
+		name = "Chasse dans la Forêt des Géants",
+		zone = "Forêt des Géants",
+		difficulty = "Hard",
+		briefing = "Un groupe de titans bloque la route de ravitaillement. Le commandement veut la route dégagée.",
+		titanCount = 12,
+		maxAlive = 5,
+		timeLimit = 10 * 60,
+		titanStrength = 1.5,
+		rewardCoins = 520,
+		rewardXp = 260,
+	},
+	{
+		id = "cite_dernier_rempart",
+		name = "Dernier rempart",
+		zone = "Cité basse en ruines",
+		difficulty = "Extreme",
+		briefing = "La cité basse est tombée. Couvrez la retraite des escouades blessées, coûte que coûte.",
+		titanCount = 16,
+		maxAlive = 6,
+		timeLimit = 12 * 60,
+		titanStrength = 2.2,
+		rewardCoins = 900,
+		rewardXp = 450,
+	},
+	{
+		id = "nuit_sans_aube",
+		name = "Nuit sans aube",
+		zone = "Cité basse en ruines",
+		difficulty = "Nightmare",
+		briefing = "Personne n'est revenu de la dernière expédition. Volontaires seulement.",
+		titanCount = 20,
+		maxAlive = 7,
+		timeLimit = 12 * 60,
+		titanStrength = 3,
+		rewardCoins = 1500,
+		rewardXp = 800,
+	},
+}
+
+local byId: { [string]: MissionDefinition } = {}
+for _, mission in MISSIONS do
+	byId[mission.id] = mission
+end
+
+local MissionData = {}
+
+MissionData.MISSIONS = table.freeze(MISSIONS)
+MissionData.DIFFICULTIES = table.freeze(DIFFICULTIES)
+
+function MissionData.get(id: unknown): MissionDefinition?
+	if typeof(id) ~= "string" then
+		return nil
+	end
+	return byId[id]
+end
+
+function MissionData.formatTime(seconds: number): string
+	local total = math.max(0, math.floor(seconds))
+	return string.format("%d:%02d", total // 60, total % 60)
+end
+
+return MissionData
