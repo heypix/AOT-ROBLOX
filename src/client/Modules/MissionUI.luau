@@ -444,7 +444,7 @@ end
 function MissionUI.openBoard(boardCallbacks: BoardCallbacks)
 	callbacks = boardCallbacks
 	panel.Visible = true
-	panel.Position = UDim2.new(1, 0, 0.5, 0)
+	panel.Position = UDim2.fromScale(1, 0.5)
 	tween(panel, 0.45, { GroupTransparency = 0, Position = UDim2.new(1, -40, 0.5, 0) }, Enum.EasingStyle.Quint)
 end
 
@@ -453,7 +453,7 @@ function MissionUI.closeBoard(time: number)
 	if not panel.Visible then
 		return
 	end
-	tween(panel, time, { GroupTransparency = 1, Position = UDim2.new(1, 0, 0.5, 0) })
+	tween(panel, time, { GroupTransparency = 1, Position = UDim2.fromScale(1, 0.5) })
 	task.delay(time, function()
 		if not callbacks then
 			panel.Visible = false
