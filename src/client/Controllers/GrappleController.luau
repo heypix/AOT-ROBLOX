@@ -4,6 +4,8 @@
 -- qui se tend, la traction commence à l'impact, et le crochet se rembobine au relâchement.
 -- Le client simule la traction (fluidité) ; le serveur valide l'accroche et peut la couper.
 -- Commandes : Q = grappin gauche, E = grappin droit (maintenir), Espace = boost.
+-- Balancier : le câble garde sa longueur et s'enroule peu à peu ; on tourne autour du point
+-- d'accroche, les touches de déplacement orientent le swing, et l'élan est gardé au relâchement.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -33,6 +35,7 @@ type LocalHook = {
 	elapsed: number,
 	duration: number,
 	retractFrom: Vector3,
+	length: number, -- longueur actuelle du câble (fixée à l'impact, puis enroulée)
 }
 
 local KEY_TO_SIDE: { [Enum.KeyCode]: GrappleSide } = {
@@ -249,6 +252,7 @@ local function fire(side: GrappleSide)
 		elapsed = 0,
 		duration = math.max(distance / Config.GRAPPLE_HOOK_SPEED, 0.03),
 		retractFrom = Vector3.zero,
+		length = 0,
 	}
 	grappleFire:FireServer(side, part, result.Position)
 end
@@ -291,6 +295,7 @@ local function updateVisual(side: GrappleSide, hook: LocalHook, root: BasePart, 
 		hook.rope.CurveSize1 = -Config.GRAPPLE_ROPE_SLACK * (1 - alpha)
 		if alpha >= 1 then
 			hook.state = "Attached"
+			hook.length = (target - root.Position).Magnitude
 			hook.rope.CurveSize0 = 0
 			hook.rope.CurveSize1 = 0
 		end
@@ -313,20 +318,14 @@ local function step(dt: number)
 		clearHooks()
 		return
 	end
-	local anchorSum = Vector3.zero
-	local count = 0
+	local attached: { LocalHook } = {}
 	for _, side in SIDES do
 		local hook = hooks[side]
 		if hook and updateVisual(side, hook, root, dt) then
-			anchorSum += hook.anchor.WorldPosition
-			count += 1
+			table.insert(attached, hook)
 		end
 	end
-	if count == 0 then
-		return
-	end
-	local anchor = anchorSum / count
-	if (anchor - root.Position).Magnitude < Config.GRAPPLE_MIN_ANCHOR_DISTANCE then
+	if #attached == 0 then
 		return
 	end
 	if humanoid:GetState() ~= Enum.HumanoidStateType.Freefall then
@@ -334,9 +333,47 @@ local function step(dt: number)
 	end
 	local wantsBoost = UserInputService:IsKeyDown(BOOST_KEY) and getGas() > 0
 	setBoost(wantsBoost)
-	local speed = if wantsBoost then Config.GRAPPLE_BOOST_SPEED else Config.GRAPPLE_PULL_SPEED
-	root.AssemblyLinearVelocity =
-		GrappleMath.pullVelocity(root.Position, root.AssemblyLinearVelocity, anchor, speed, Config.GRAPPLE_STEER, dt)
+
+	local position = root.Position
+	local velocity = root.AssemblyLinearVelocity
+	-- Gravité allégée pendant le swing : les arcs sont plus longs et lisibles.
+	velocity += Vector3.yAxis * Workspace.Gravity * (1 - Config.GRAPPLE_GRAVITY_SCALE) * dt
+
+	local anchorSum = Vector3.zero
+	for _, hook in attached do
+		anchorSum += hook.anchor.WorldPosition
+	end
+	local anchorDir = anchorSum / #attached - position
+	anchorDir = if anchorDir.Magnitude > 1e-3 then anchorDir.Unit else Vector3.zero
+
+	-- Contrôle en l'air (ZQSD/WASD, relatif à la caméra) : on tourne autour du point.
+	local move = humanoid.MoveDirection
+	if move.Magnitude > 1e-3 then
+		local sideways = move - anchorDir * move:Dot(anchorDir)
+		velocity += sideways * Config.GRAPPLE_AIR_CONTROL * dt
+	end
+	-- Boost : poussée vers la visée et vers l'ancre.
+	local camera = Workspace.CurrentCamera
+	if wantsBoost and camera then
+		local thrust = camera.CFrame.LookVector * 0.5 + anchorDir * 0.5
+		if thrust.Magnitude > 1e-3 then
+			velocity += thrust.Unit * Config.GRAPPLE_BOOST_THRUST * dt
+		end
+	end
+
+	-- Enrouleur + contrainte du câble, crochet par crochet.
+	local reel = if wantsBoost then Config.GRAPPLE_REEL_BOOST_SPEED else Config.GRAPPLE_REEL_SPEED
+	for _, hook in attached do
+		hook.length = math.max(Config.GRAPPLE_MIN_ANCHOR_DISTANCE, hook.length - reel * dt)
+		velocity = GrappleMath.ropeConstraint(
+			position,
+			velocity,
+			hook.anchor.WorldPosition,
+			hook.length,
+			Config.GRAPPLE_ROPE_STIFFNESS
+		)
+	end
+	root.AssemblyLinearVelocity = GrappleMath.clampMagnitude(velocity, Config.GRAPPLE_MAX_SWING_SPEED)
 end
 
 -- Les câbles répliqués par le serveur pour notre joueur sont cachés : on dessine les nôtres.

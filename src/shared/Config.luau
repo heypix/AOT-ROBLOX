@@ -5,14 +5,19 @@ local Config = {
 	-- Grappin (T002)
 	GRAPPLE_MAX_DISTANCE = 120,
 	GRAPPLE_DISTANCE_TOLERANCE = 15, -- marge serveur pour la latence
-	GRAPPLE_PULL_SPEED = 70, -- vitesse de traction sans boost
-	GRAPPLE_BOOST_SPEED = 110, -- vitesse de traction avec boost (gaz)
-	GRAPPLE_STEER = 6, -- vitesse à laquelle la trajectoire s'aligne sur le câble
 	GRAPPLE_MIN_ANCHOR_DISTANCE = 4, -- en dessous, on arrête de tirer
 	GRAPPLE_RATE_PER_SECOND = 8,
 	GRAPPLE_HOOK_SPEED = 420, -- vitesse du crochet en vol (studs/s), la traction commence à l'impact
 	GRAPPLE_RETRACT_TIME = 0.15, -- durée du rembobinage visuel
 	GRAPPLE_ROPE_SLACK = 3, -- mou du câble pendant le vol du crochet
+	-- Balancier (swing) : le câble a une longueur qui raccourcit peu à peu (enrouleur).
+	GRAPPLE_REEL_SPEED = 30, -- enroulement du câble sans boost (studs/s)
+	GRAPPLE_REEL_BOOST_SPEED = 75, -- enroulement avec boost
+	GRAPPLE_ROPE_STIFFNESS = 8, -- vitesse de rappel quand le câble est trop long (1/s)
+	GRAPPLE_GRAVITY_SCALE = 0.55, -- part de la gravité ressentie quand on est accroché
+	GRAPPLE_AIR_CONTROL = 70, -- accélération des touches de déplacement pendant le swing
+	GRAPPLE_BOOST_THRUST = 90, -- poussée du gaz vers la caméra et l'ancre
+	GRAPPLE_MAX_SWING_SPEED = 160, -- vitesse max simulée par le client
 
 	-- Sensations de vol (client, visuel seulement)
 	ODM_FOV_BASE = 70,

@@ -37,7 +37,7 @@ type State = {
 local SIDES: { GrappleSide } = { "Left", "Right" }
 local SUPPLY_CHECK_INTERVAL = 0.5
 local SPEED_CHECK_INTERVAL = 1
-local MAX_PLAUSIBLE_SPEED = Config.GRAPPLE_BOOST_SPEED * 2 + 50
+local MAX_PLAUSIBLE_SPEED = Config.GRAPPLE_MAX_SWING_SPEED * 1.5 + 50
 
 local ODMService = {}
 
