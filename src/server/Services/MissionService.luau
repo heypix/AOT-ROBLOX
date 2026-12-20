@@ -605,14 +605,25 @@ local function startScenario(mission: MissionDefinition): boolean
 	local name = mission.scenario
 	local moduleScript = name and SCENARIOS[name]
 	if not moduleScript then
+		warn(`[MissionService] scénario {name} introuvable dans ServerScriptService.Server.Scenarios`)
+		for _, player in participants do
+			notice(
+				player,
+				"Mission scénarisée introuvable (dossier Scenarios absent). Mission classique lancée à la place."
+			)
+		end
 		return false
 	end
 	local ok, module = pcall(require, moduleScript)
 	if not ok then
 		warn(`[MissionService] scénario {name} : {module}`)
+		for _, player in participants do
+			notice(player, `Mission scénarisée indisponible ({module}). Mission classique lancée à la place.`)
+		end
 		return false
 	end
 	local running = module :: Scenario
+	print(`[MissionService] mission scénarisée « {mission.name} » ({name}) : démarrage`)
 	local id = runId
 	scenario = running
 	local ctx = {
@@ -641,6 +652,9 @@ local function startScenario(mission: MissionDefinition): boolean
 	local started, err = pcall(running.begin, ctx)
 	if not started then
 		warn(`[MissionService] démarrage du scénario {name} : {err}`)
+		for _, player in participants do
+			notice(player, `Mission scénarisée indisponible ({err}). Mission classique lancée à la place.`)
+		end
 		scenario = nil
 		pcall(running.stop)
 		return false

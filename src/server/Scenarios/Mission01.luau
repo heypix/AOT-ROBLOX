@@ -1436,16 +1436,37 @@ function Mission.begin(context: any)
 	end
 	scenarioEvent = Remotes.get("ScenarioEvent")
 	-- Décor permanent de la mission.
-	Set.openWall(V(Data.EAST_WALL_X, 0, 0), Data.GATE_WIDTH, Data.GATE_HEIGHT, 30)
-	Set.openWall(V(Data.WEST_WALL_X, 0, 0), Data.GATE_WIDTH, Data.GATE_HEIGHT, 30)
-	Set.buildGate("Outer", V(Data.EAST_WALL_X, 0, 0), -math.pi / 2)
-	Set.buildGate("Inner", V(Data.WEST_WALL_X, 0, 0), math.pi / 2)
-	Set.buildPlain()
-	Set.buildGarrison()
-	Set.supply(Data.START + V(0, 0, -16))
-	Set.supply(Set.groundAt(Vector2.new(Data.WATCHTOWER.X - 8, Data.WATCHTOWER.Z + 10)))
+	-- Chaque élément est protégé : un décor raté ne doit pas empêcher la mission de démarrer.
+	local function safely(label: string, fn: () -> ())
+		local ok, err = pcall(fn)
+		if not ok then
+			warn(`[Mission01] décor « {label} » : {err}`)
+		end
+	end
+	safely("porte est (ouverture)", function()
+		Set.openWall(V(Data.EAST_WALL_X, 0, 0), Data.GATE_WIDTH, Data.GATE_HEIGHT, 30)
+	end)
+	safely("porte ouest (ouverture)", function()
+		Set.openWall(V(Data.WEST_WALL_X, 0, 0), Data.GATE_WIDTH, Data.GATE_HEIGHT, 30)
+	end)
+	safely("porte est", function()
+		Set.buildGate("Outer", V(Data.EAST_WALL_X, 0, 0), -math.pi / 2)
+	end)
+	safely("porte intérieure", function()
+		Set.buildGate("Inner", V(Data.WEST_WALL_X, 0, 0), math.pi / 2)
+	end)
+	safely("plaine", Set.buildPlain)
+	safely("cour de la garnison", function()
+		Set.buildGarrison()
+	end)
+	safely("ravitaillement", function()
+		Set.supply(Data.START + V(0, 0, -16))
+		Set.supply(Set.groundAt(Vector2.new(Data.WATCHTOWER.X - 8, Data.WATCHTOWER.Z + 10)))
+	end)
 	for key, info in Data.CAST do
-		Cast.spawnActor(key, info.name, info.color, Set.cf(Data.START + V(0, 0, 0), Data.START_YAW))
+		safely("acteur " .. key, function()
+			Cast.spawnActor(key, info.name, info.color, Set.cf(Data.START, Data.START_YAW))
+		end)
 	end
 	-- Remotes et signaux.
 	local request = Remotes.get("ScenarioRequest")
