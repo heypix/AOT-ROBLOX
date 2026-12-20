@@ -5,8 +5,11 @@
 
 local CollectionService = game:GetService("CollectionService")
 local Debris = game:GetService("Debris")
+local ServerStorage = game:GetService("ServerStorage")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
+
+local District = require(script.Parent.Mission01District)
 
 local Set = {}
 
@@ -21,6 +24,9 @@ local sector: Instance? = nil
 local hidden: { { part: BasePart, transparency: number, collide: boolean, query: boolean } } = {}
 local hiddenSet: { [BasePart]: boolean } = {}
 local rng = Random.new()
+local wallTop = 85 -- hauteur du chemin de ronde (85 dans le quartier d'origine, plus dans le district)
+local district: Model? = nil
+local stored: { { inst: Instance, parent: Instance } } = {}
 
 local STONE = Color3.fromRGB(176, 168, 150)
 local DARK_STONE = Color3.fromRGB(120, 113, 101)
@@ -207,22 +213,22 @@ function Set.buildGate(kind: "Outer" | "Inner", localCenter: Vector3, facing: nu
 	local base = Set.cf(localCenter, facing) -- -Z local = vers l'extérieur du quartier
 	for _, side in { -1, 1 } do
 		local tower = base * F(side * (W / 2 + 11), 0, 0)
-		part(m, "Tour", tower * F(0, 62, 0), V(22, 124, 26), STONE, Enum.Material.Brick)
+		part(m, "Tour", tower * F(0, (wallTop + 39) / 2, 0), V(22, wallTop + 39, 26), STONE, Enum.Material.Brick)
 		part(m, "Soubassement", tower * F(0, 6, 0), V(25, 12, 29), DARK_STONE, Enum.Material.Cobblestone)
-		part(m, "Corniche", tower * F(0, 124.5, 0), V(25, 3, 29), DARK_STONE, Enum.Material.Slate)
+		part(m, "Corniche", tower * F(0, wallTop + 39.5, 0), V(25, 3, 29), DARK_STONE, Enum.Material.Slate)
 		for i = -1, 1 do
-			part(m, "Merlon", tower * F(i * 8, 128, -12), V(5, 5, 3), STONE, Enum.Material.Brick)
-			part(m, "Merlon", tower * F(i * 8, 128, 12), V(5, 5, 3), STONE, Enum.Material.Brick)
+			part(m, "Merlon", tower * F(i * 8, wallTop + 43, -12), V(5, 5, 3), STONE, Enum.Material.Brick)
+			part(m, "Merlon", tower * F(i * 8, wallTop + 43, 12), V(5, 5, 3), STONE, Enum.Material.Brick)
 		end
-		part(m, "Meurtrière", tower * F(0, 80, -13.2), V(1.4, 9, 0.6), Color3.new(0.05, 0.05, 0.05))
-		part(m, "Bannière", tower * F(0, 92, 13.3), V(10, 24, 0.3), CLOTH, Enum.Material.Fabric, false)
-		part(m, "Blason", tower * F(0, 96, 13.5), V(4, 4, 0.2), GOLD, Enum.Material.Metal, false)
+		part(m, "Meurtrière", tower * F(0, wallTop - 5, -13.2), V(1.4, 9, 0.6), Color3.new(0.05, 0.05, 0.05))
+		part(m, "Bannière", tower * F(0, wallTop + 7, 13.3), V(10, 24, 0.3), CLOTH, Enum.Material.Fabric, false)
+		part(m, "Blason", tower * F(0, wallTop + 11, 13.5), V(4, 4, 0.2), GOLD, Enum.Material.Metal, false)
 	end
-	part(m, "Linteau", base * F(0, 72, 0), V(W + 4, 20, 24), STONE, Enum.Material.Brick)
+	part(m, "Linteau", base * F(0, (62 + wallTop - 3) / 2, 0), V(W + 4, wallTop - 65, 24), STONE, Enum.Material.Brick)
 	part(m, "Clé de voûte", base * F(0, 63, -12.3), V(6, 7, 1), DARK_STONE, Enum.Material.Slate)
-	part(m, "Chemin de ronde", base * F(0, 83, 0), V(W + 50, 2, 26), DARK_STONE, Enum.Material.Slate)
+	part(m, "Chemin de ronde", base * F(0, wallTop - 2, 0), V(W + 50, 2, 26), DARK_STONE, Enum.Material.Slate)
 	for i = -4, 4 do
-		part(m, "Merlon", base * F(i * 5, 86, -12), V(3, 4, 2), STONE, Enum.Material.Brick)
+		part(m, "Merlon", base * F(i * 5, wallTop + 1, -12), V(3, 4, 2), STONE, Enum.Material.Brick)
 	end
 	if kind == "Outer" then
 		-- Deux vantaux en bois cerclé de fer : ils voleront en éclats à l'explosion.
@@ -372,7 +378,7 @@ end
 -- Plaine devant la porte est (sinon les titans marcheraient dans le vide) + brume épaisse.
 function Set.buildPlain()
 	local m = Set.model("Plaine de l'Est")
-	part(m, "Plaine", Set.cf(V(900, -2, 0)), V(800, 4, 1100), Color3.fromRGB(104, 112, 76), Enum.Material.Grass)
+	part(m, "Plaine", Set.cf(V(930, -2, 0)), V(800, 4, 1100), Color3.fromRGB(104, 112, 76), Enum.Material.Grass)
 	part(m, "Chemin", Set.cf(V(800, -1.9, 0)), V(600, 4, 46), Color3.fromRGB(128, 110, 84), Enum.Material.Ground)
 	-- Brume : de grands émetteurs de fumée pâle, qui cachent les titans jusqu'au dernier moment.
 	for z = -360, 360, 120 do
@@ -408,7 +414,7 @@ end
 -- Cour de la garnison derrière la porte intérieure (l'ouest du secteur est sinon dans le vide).
 function Set.buildGarrison()
 	local m = Set.model("Cour de la garnison")
-	part(m, "Cour", Set.cf(V(-760, -2, 0)), V(520, 4, 700), Color3.fromRGB(150, 142, 128), Enum.Material.Cobblestone)
+	part(m, "Cour", Set.cf(V(-760, -1.9, 0)), V(520, 4, 700), Color3.fromRGB(150, 142, 128), Enum.Material.Cobblestone)
 	part(m, "Remblai", Set.cf(V(-1030, 30, 0)), V(20, 64, 700), DARK_STONE, Enum.Material.Rock)
 	-- Tentes de l'infirmerie, chariots, râteliers : un lieu vivant où se réfugier.
 	for i = 0, 5 do
@@ -439,8 +445,18 @@ function Set.buildGarrison()
 		)
 	end
 	-- Escaliers jusqu'au chemin de ronde (pour la scène finale sur le rempart).
-	for i = 0, 20 do
-		part(m, "Marche", Set.cf(V(-565 + i * 3, i * 2 + 1, -90)), V(3, i * 4 + 2, 14), STONE, Enum.Material.Brick)
+	local steps = math.ceil(wallTop / 4)
+	local wallBack = if district then -528 else -501
+	for i = 1, steps do
+		local top = math.min(i * 4, wallTop)
+		part(
+			m,
+			"Marche",
+			Set.cf(V(wallBack - 1.5 - (steps - i) * 3, top / 2, -90)),
+			V(3, top, 14),
+			STONE,
+			Enum.Material.Brick
+		)
 	end
 	Set.supply(V(-560, 0, 0))
 	return m
@@ -771,7 +787,65 @@ function Set.setup(): boolean
 	return true
 end
 
+-- Remplace, le temps de la mission, le quartier du Rempart par le district de Hautepierre.
+-- Les décors d'origine sont rangés dans ServerStorage et remis en place par cleanup() ;
+-- les repères des autres missions (MissionStart, TitanSpawns, Postes) restent où ils sont.
+local KEEP = { Sol = true, MissionStart = true, TitanSpawns = true, Postes = true }
+function Set.useDistrict(height: number): boolean
+	local s = sector
+	if not s or district then
+		return district ~= nil
+	end
+	local started = os.clock()
+	local ok, result = pcall(District.build, origin)
+	if not ok then
+		warn(`[Mission01] district de Hautepierre : {result}`)
+		return false
+	end
+	local store = ServerStorage:FindFirstChild("Mission01_QuartierRangé")
+	if not store then
+		store = Instance.new("Folder")
+		store.Name = "Mission01_QuartierRangé"
+		store.Parent = ServerStorage
+	end
+	for _, child in s:GetChildren() do
+		if not KEEP[child.Name] then
+			table.insert(stored, { inst = child, parent = s })
+			child.Parent = store
+		end
+	end
+	local floor = s:FindFirstChild("Sol")
+	if floor and floor:IsA("BasePart") then
+		hidePart(floor)
+	end
+	result.Parent = s
+	district = result
+	wallTop = height
+	print(
+		`[Mission01] district de Hautepierre : {result:GetAttribute("Parts")} pièces en {math.round(
+			(os.clock() - started) * 10
+		) / 10} s`
+	)
+	return true
+end
+
+function Set.hasDistrict(): boolean
+	return district ~= nil
+end
+
 function Set.cleanup()
+	local d = district
+	if d then
+		d:Destroy()
+		district = nil
+	end
+	for _, entry in stored do
+		if entry.parent.Parent then
+			entry.inst.Parent = entry.parent
+		end
+	end
+	table.clear(stored)
+	wallTop = 85
 	for _, entry in hidden do
 		local p = entry.part
 		if p.Parent then

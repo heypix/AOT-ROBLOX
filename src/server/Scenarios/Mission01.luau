@@ -1443,12 +1443,21 @@ function Mission.begin(context: any)
 			warn(`[Mission01] décor « {label} » : {err}`)
 		end
 	end
-	safely("porte est (ouverture)", function()
-		Set.openWall(V(Data.EAST_WALL_X, 0, 0), Data.GATE_WIDTH, Data.GATE_HEIGHT, 30)
-	end)
-	safely("porte ouest (ouverture)", function()
-		Set.openWall(V(Data.WEST_WALL_X, 0, 0), Data.GATE_WIDTH, Data.GATE_HEIGHT, 30)
-	end)
+	-- La carte : le district de Hautepierre (portes déjà percées), sinon le quartier d'origine ouvert.
+	local districtReady = false
+	if Data.DISTRICT.enabled then
+		safely("district de Hautepierre", function()
+			districtReady = Set.useDistrict(Data.DISTRICT.wallHeight)
+		end)
+	end
+	if not districtReady then
+		safely("porte est (ouverture)", function()
+			Set.openWall(V(Data.EAST_WALL_X, 0, 0), Data.GATE_WIDTH, Data.GATE_HEIGHT, 30)
+		end)
+		safely("porte ouest (ouverture)", function()
+			Set.openWall(V(Data.WEST_WALL_X, 0, 0), Data.GATE_WIDTH, Data.GATE_HEIGHT, 30)
+		end)
+	end
 	safely("porte est", function()
 		Set.buildGate("Outer", V(Data.EAST_WALL_X, 0, 0), -math.pi / 2)
 	end)

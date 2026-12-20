@@ -38,3 +38,12 @@ puis nuque, attaques annoncées, esquives) · 6. Retraite (compte à rebours, ef
 Tout se règle dans `src/shared/Modules/Mission01Data.luau` (positions, répliques, musiques, durées, difficulté).
 Les décors temporaires (portes, plaine, cour de la garnison, incendies…) sont créés à l'entrée et retirés à la sortie :
 le secteur reste intact pour les autres missions. Réglages de test Studio : `src/server/Util/DevFlags.luau`.
+
+### Carte de la mission 01 : le district de Hautepierre
+Un district original en demi-cercle collé à la muraille principale (porte de l'Est au sommet de l'arc,
+porte intérieure dans la muraille principale) : muraille de 100 studs à contreforts et bandeaux, rails et
+canons sur le chemin de ronde, environ 1 500 maisons à colombages et toits de tuiles en rangées concentriques,
+beffroi, canal nord-sud et ponts, campagne en champs autour. Construit en parts au début de la mission
+(`Scenarios/Mission01District`, ~13 000 pièces), le quartier d'origine est rangé dans ServerStorage puis remis
+à la fin. Plan des maisons : `tools/district/generate.py` (aperçu : `--preview`). `Mission01Data.DISTRICT.enabled
+= false` rejoue la mission dans le quartier d'origine ; `detailed = false` allège les maisons.

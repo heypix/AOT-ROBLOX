@@ -58,7 +58,23 @@ Data.RETREAT_GATE = V(-494, 0, 0)
 Data.RETREAT_ZONE = V(-470, 0, 0) -- au-delà (x plus petit), le joueur est à l'abri
 Data.LAST_SURVIVORS = V(-150, 0, -55)
 Data.COLLAPSES = { V(120, 0, -22), V(-60, 0, 24), V(-250, 0, -22) }
-Data.ENDING_SPOT = V(-494, 85, 0) -- chemin de ronde de la muraille ouest
+Data.ENDING_SPOT = V(-494, 100, 0) -- chemin de ronde de la muraille ouest
+
+-- Carte de la mission : le district de Hautepierre, en demi-cercle contre la muraille principale.
+-- Construit au début de la mission (Scenarios/Mission01District), retiré à la fin : les autres
+-- missions gardent le quartier du Rempart d'origine. Le plan des maisons est généré par
+-- tools/district/generate.py (mêmes valeurs à garder d'accord avec ce script).
+Data.DISTRICT = {
+	enabled = true, -- false : la mission se joue dans le quartier du Rempart d'origine
+	centerX = -123.5, -- centre du demi-cercle (z = 0)
+	radius = 617.5, -- face intérieure de la muraille en arc (passe par la porte de l'Est, x = 494)
+	wallHeight = 100,
+	wallThickness = 30,
+	mainWallFace = -490, -- face de la muraille principale côté district (elle va jusqu'à x = -528)
+	canal = { -335, -305 }, -- canal nord-sud (x)
+	belfry = V(-125, 0, -128), -- beffroi au nord de la grand-place
+	detailed = true, -- false : maisons simples partout (machines modestes)
+}
 
 -- Durées (secondes) ----------------------------------------------------------------------
 Data.INTRO_MAX = 26
