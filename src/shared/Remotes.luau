@@ -12,7 +12,8 @@ local EVENT_NAMES = {
 	"BoostState", -- client -> serveur : (active)
 	"RequestSlash", -- client -> serveur : (titan)
 	"SlashResult", -- serveur -> client : (damage, killed)
-	"SquadOrder", -- client -> serveur : (order, titan?)
+	"BladeAction", -- client -> serveur : ("toggle") sortir/rentrer | ("eject") jeter les lames usées [touche R]
+	"SquadOrder", -- client -> serveur : ("Follow") | ("Attack", titan?) | ("Move", position: Vector3) [clic molette]
 	"MissionRequest", -- client -> serveur : (action, missionId?)
 	"MissionEvent", -- serveur -> client : (kind, payload)
 }

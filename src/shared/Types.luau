@@ -37,6 +37,10 @@ export type MissionDefinition = {
 	zone: string,
 	difficulty: MissionDifficulty,
 	briefing: string,
+	sector: string,
+	taskKind: string,
+	taskCount: number,
+	taskLabel: string,
 	titanCount: number, -- titans à abattre pour réussir
 	maxAlive: number, -- titans présents en même temps
 	timeLimit: number, -- secondes
@@ -54,6 +58,7 @@ export type MissionStatus = {
 	participants: { number }, -- UserId
 	participantNames: { string },
 	kills: number,
+	secured: number,
 	target: number,
 	departAt: number?, -- Workspace:GetServerTimeNow()
 	endsAt: number?,
@@ -64,6 +69,7 @@ export type MissionResult = {
 	success: boolean,
 	reason: string,
 	kills: number,
+	secured: number,
 	target: number,
 	duration: number,
 	rewardCoins: number,

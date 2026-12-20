@@ -19,6 +19,8 @@ type TitanState = "Walk" | "Windup" | "Recover" | "Dead"
 type Titan = {
 	model: Model,
 	nape: BasePart,
+	limbs: { [string]: BasePart },
+	stride: number,
 	grabArm: BasePart,
 	armColor: Color3,
 	healthBar: Frame,
@@ -134,6 +136,35 @@ local function spawnTitan(position: Vector3, strength: number)
 		part.CFrame = CFrame.new(piece.offset * scale)
 		parts[piece.name] = part
 	end
+	-- Habillage sans collision. Laisser libre la nuque ciblée par les lames.
+	local iron = Color3.fromRGB(54, 57, 62)
+	local brass = Color3.fromRGB(162, 114, 62)
+	local coal = Color3.fromRGB(45, 37, 34)
+	local hair = if skin == SKIN_TONES[2] then Color3.fromRGB(94,57,38) else coal
+	local V = Vector3.new
+	local function trim(name: string, offset: Vector3, size: Vector3, color: Color3, angle: number?, mat: Enum.Material?)
+		local a = makeBodyPart(name, size * scale, color, model)
+		a.CFrame = CFrame.new(offset * scale) * CFrame.Angles(0,0,angle or 0)
+		a.Material = mat or Enum.Material.SmoothPlastic
+		a.CanQuery = false
+		a.CastShadow = false
+	end
+	parts.Torso.Color = Color3.fromRGB(109, 66, 54)
+	parts.LeftLeg.Color = iron
+	parts.RightLeg.Color = iron
+	trim("Ceinture",V(0,9.55,0),V(6.23,1.05,3.8),coal)
+	trim("Boucle",V(0,9.55,-1.96),V(1.37,.87,.25),brass,0,Enum.Material.Metal)
+	trim("Sangle",V(0,13,-1.84),V(.74,7.45,.24),coal,.77)
+	trim("Cheveux",V(0,19.86,0),V(4.32,.93,4.22),hair)
+	trim("Mâchoire",V(0,16.75,-1.93),V(2.84,.85,.39),coal)
+	trim("Dents",V(0,16.82,-2.14),V(2.41,.4,.1),Color3.fromRGB(216,194,163))
+	for sign=-1,1,2 do
+		trim("Tempe",V(sign*1.94,18.96,.21),V(.54,1.75,3.93),hair)
+		trim("Mèche",V(sign*1.16,19.59,-2.04),V(1.74,.81,.41),hair,sign*.31)
+		trim("Arcade",V(sign*.92,18.24,-2.04),V(1.28,.6,.18),coal,sign*.24)
+		trim("Regard",V(sign*.92,18.17,-2.15),V(.65,.22,.11),Color3.fromRGB(255,154,65),sign*.2,Enum.Material.Neon)
+		trim("Rivet",V(sign*2.35,9.57,-1.97),V(.3,.3,.2),brass)
+	end
 	local nape = makeBodyPart("Nape", NAPE_SIZE * scale, Color3.fromRGB(170, 60, 60), model)
 	nape.Material = Enum.Material.Neon
 	nape.CFrame = CFrame.new(NAPE_OFFSET * scale)
@@ -148,6 +179,8 @@ local function spawnTitan(position: Vector3, strength: number)
 	local titan: Titan = {
 		model = model,
 		nape = nape,
+		limbs = parts,
+		stride = 0,
 		grabArm = parts.RightArm,
 		armColor = skin,
 		healthBar = makeHealthBar(parts.Head, height),
@@ -228,6 +261,33 @@ local function setState(titan: Titan, state: TitanState)
 	titan.grabArm.Color = if state == "Windup" then Color3.fromRGB(255, 90, 60) else titan.armColor
 end
 
+-- Les pivots des bras et des jambes suivent le modèle, sans déplacer la nuque.
+local function poseLimbs(titan: Titan, dt: number)
+	local moving = titan.state == "Walk" and titan.target ~= nil
+	titan.stride += ((if moving then 1 else 0) - titan.stride) * math.min(dt * 9, 1)
+	local step = math.sin(titan.walkPhase) * titan.stride
+	local scale = titan.height / BASE_HEIGHT
+	local base = titan.model:GetPivot()
+	local reach = 0
+	if titan.state == "Windup" then
+		local t = math.clamp(titan.stateTime / Config.TITAN_GRAB_WINDUP, 0, 1)
+		reach = 1.53 * t^3 - 0.52 * math.sin(t * math.pi)
+	elseif titan.state == "Recover" then
+		reach = 1.53 * (1 - math.clamp(titan.stateTime / 0.78, 0, 1))^2
+	end
+	for side = -1, 1, 2 do
+		local leg = if side == 1 then titan.limbs.RightLeg else titan.limbs.LeftLeg
+		local arm = if side == 1 then titan.limbs.RightArm else titan.limbs.LeftArm
+		local angle = step * side * 0.39
+		local lift = 0.48 * math.max(0, side * math.cos(titan.walkPhase)) * titan.stride
+		leg.CFrame = base * CFrame.new(1.4 * side * scale, (9 + lift) * scale, 0)
+			* CFrame.Angles(angle, 0, 0) * CFrame.new(0, -4.5 * scale, 0)
+		local swing = -angle * 0.83 + (if side == 1 then reach else -reach * 0.28)
+		arm.CFrame = base * CFrame.new(4 * side * scale, 16 * scale, 0)
+			* CFrame.Angles(swing, 0, side * 0.09) * CFrame.new(0, -4 * scale, 0)
+	end
+end
+
 local function updateTitan(titan: Titan, dt: number)
 	titan.stateTime += dt
 	if titan.state == "Dead" then
@@ -281,6 +341,7 @@ local function updateTitan(titan: Titan, dt: number)
 		end
 	end
 	titan.model:PivotTo(pivotFor(titan, 0))
+	poseLimbs(titan, dt)
 end
 
 local function kill(titan: Titan)
@@ -344,7 +405,25 @@ function TitanService.findNearest(position: Vector3, radius: number): Model?
 	return best
 end
 
+-- Titans vivants (lecture seule, pour l'IA des escouades).
+function TitanService.listAlive(): { Model }
+	local list = {}
+	for model, titan in titans do
+		if titan.state ~= "Dead" then
+			table.insert(list, model)
+		end
+	end
+	return list
+end
+
+-- Le titan prépare-t-il une prise sur cette cible ? (esquive des PNJ)
+function TitanService.isGrabbing(model: Model, target: BasePart): boolean
+	local titan = titans[model]
+	return titan ~= nil and titan.state == "Windup" and titan.target == target
+end
+
 -- Complète la vague en cours jusqu'à maxAlive titans vivants.
+local spawnCursor = 0
 function TitanService.fillWave()
 	local current = wave
 	if not current then
@@ -353,7 +432,8 @@ function TitanService.fillWave()
 	local spawns = MapService.getTitanSpawns()
 	while aliveCount < current.maxAlive and current.remaining > 0 do
 		current.remaining -= 1
-		spawnTitan(spawns[rng:NextInteger(1, #spawns)], current.strength)
+		spawnCursor = (spawnCursor + 5) % #spawns
+		spawnTitan(spawns[spawnCursor + 1], current.strength)
 	end
 end
 

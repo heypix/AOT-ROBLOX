@@ -18,6 +18,7 @@ local Tags = require(ReplicatedStorage.Shared.Modules.Tags)
 local HudController = require(script.Parent.HudController)
 script.Parent.Parent:WaitForChild("Modules"):WaitForChild("MissionUI") -- répliqué à part : on attend
 local MissionUI = require(script.Parent.Parent.Modules.MissionUI)
+local ExpeditionFX = require(script.Parent.Parent.Modules:WaitForChild("ExpeditionFX") :: ModuleScript)
 
 type MissionStatus = Types.MissionStatus
 type MissionResult = Types.MissionResult
@@ -36,11 +37,14 @@ local status: MissionStatus = {
 	participants = {},
 	participantNames = {},
 	kills = 0,
+	secured = 0,
 	target = 0,
 }
 local selectedId = MissionData.MISSIONS[1].id
 local busy = false -- cinématique ou tableau ouvert
 local boardOpen = false
+local closing = false
+local beacon: BillboardGui? = nil
 local skipRequested = false
 local savedFov = Config.ODM_FOV_BASE
 local resultReturnAt: number? = nil
@@ -161,8 +165,7 @@ local function computeView(): MissionUI.BoardView
 			view.departText = `INSCRIT · DÉPART DANS {seconds} S`
 			view.departEnabled = false
 		else
-			view.bannerText =
-				`« {active.name} » part dans {seconds} s · {table.concat(status.participantNames, ", ")}`
+			view.bannerText = `« {active.name} » part dans {seconds} s · {soldierText}`
 			view.bannerButton = "Rejoindre"
 			view.departText = if selectedId == active.id then "REJOINDRE" else "EXPÉDITION EN PRÉPARATION"
 			view.departEnabled = selectedId == active.id
@@ -207,9 +210,10 @@ local function restoreCamera(animated: boolean)
 end
 
 local function closeBoard(animated: boolean)
-	if not busy then
+	if not busy or closing then
 		return
 	end
+	closing = true
 	boardOpen = false
 	skipRequested = true -- coupe une cinématique en cours
 	highlightSelected()
@@ -223,6 +227,13 @@ local function closeBoard(animated: boolean)
 	if prompt then
 		prompt.Enabled = true
 	end
+	ExpeditionFX.clearBoard(false)
+	player:SetAttribute("MissionBoardOpen", false)
+	player:SetAttribute("MenuOpen", false)
+	if beacon then
+		beacon.Enabled = true
+	end
+	closing = false
 	busy = false
 end
 
@@ -255,7 +266,17 @@ local function openBoard()
 	if busy or not camera or not boardPart or not getRoot() or not isAlive() then
 		return
 	end
+	if player:GetAttribute("InExpedition") == true and status.phase ~= "Briefing" then
+		return
+	end
 	busy = true
+	player:SetAttribute("MissionBoardOpen", true)
+	ExpeditionFX.clearBoard(true)
+	player:SetAttribute("MenuOpen", true)
+	if beacon then
+		beacon.Enabled = false
+	end
+	missionRequest:FireServer("Sync")
 	boardOpen = false
 	skipRequested = false
 	if prompt then
@@ -274,17 +295,20 @@ local function openBoard()
 	local center = boardCFrame.Position
 	local right = (-front):Cross(Vector3.yAxis).Unit -- la droite de la caméra qui regarde le tableau
 	local up = Vector3.yAxis
-	local wideStart = CFrame.lookAt(center + front * 44 - right * 20 + up * 12, center + up * 2)
-	local wideEnd = CFrame.lookAt(center + front * 36 + right * 16 + up * 8, center + up)
+	local wideStart = CFrame.lookAt(center + front * 27 - right * 7 + up * 6, center + up * 2)
+	local wideEnd = CFrame.lookAt(center + front * 24 + right * 3 + up * 3, center + up)
 	-- Plan final : le tableau à gauche de l'écran, l'écran des missions à droite.
-	local final = CFrame.lookAt(center + front * 19 + right * 5 + up * 0.5, center + right * 7.5)
+	local final = CFrame.lookAt(center + front * 21 + right * 6.5 + up * 0.5, center + right * 6.5)
 
-	cameraMove(camera, { CFrame = wideStart }, 0.7, Enum.EasingStyle.Quad)
-	MissionUI.showTitleCard("Salle des missions", "Quartier général · Corps d'expédition")
-	cameraMove(camera, { CFrame = wideEnd }, 1.6, Enum.EasingStyle.Sine)
+	cameraMove(camera, { CFrame = wideStart }, 0.38, Enum.EasingStyle.Quad)
+	if not busy or closing then
+		return
+	end
+	MissionUI.showTitleCard("Ordres de mission", "Trost  ·  Bataillon d’exploration")
+	cameraMove(camera, { CFrame = wideEnd }, 0.65, Enum.EasingStyle.Sine)
 	flashNotes()
-	cameraMove(camera, { CFrame = final, FieldOfView = BOARD_FOV }, 1.1, Enum.EasingStyle.Quart)
-	if not busy then
+	cameraMove(camera, { CFrame = final, FieldOfView = BOARD_FOV }, 0.55, Enum.EasingStyle.Quart)
+	if not busy or closing then
 		return -- fermé pendant la cinématique (mort, départ)
 	end
 	camera.CFrame = final
@@ -305,7 +329,7 @@ local function travel(payload: unknown)
 	if typeof(payload) ~= "table" then
 		return
 	end
-	local data = payload :: { title: string?, subtitle: string? }
+	local data = payload :: { title: string?, subtitle: string?, landing: Vector3? }
 	if busy then
 		closeBoard(false)
 	end
@@ -314,12 +338,71 @@ local function travel(payload: unknown)
 	MissionUI.fadeIn(data.title or "", data.subtitle or "", 0.5)
 	task.delay(Config.MISSION_TRAVEL_FADE + 0.6, function()
 		MissionUI.fadeOut(0.9)
+		if data.landing and status.phase == "Active" and isMine() then
+			ExpeditionFX.arrive(data.landing, MissionUI, HudController)
+		end
 	end)
+end
+
+-- Ambiance locale. Les joueurs restés à Trost gardent la lumière du QG.
+local lighting = game:GetService("Lighting")
+local originalTime: number? = nil
+local ambient: ColorCorrectionEffect? = nil
+local ambientId: string? = nil
+local function updateLight()
+	local id = if status.phase == "Active" and isMine() then status.missionId else nil
+	if ambientId == id then
+		return
+	end
+	ambientId = id
+	if ambient then
+		ambient:Destroy()
+		ambient = nil
+	end
+	if originalTime then
+		lighting.ClockTime = originalTime
+		originalTime = nil
+	end
+	if not id then
+		return
+	end
+	local mission = MissionData.get(id)
+	if not mission then
+		return
+	end
+	local tint = Instance.new("ColorCorrectionEffect")
+	tint.Name = "Lumière de mission"
+	tint.Contrast = 0.06
+	tint.Saturation = -0.08
+	if id == "nuit_sans_aube" then
+		originalTime = lighting.ClockTime
+		lighting.ClockTime = 5.45
+		tint.TintColor = Color3.fromRGB(193, 219, 255)
+		tint.Brightness = 0.065
+	elseif mission.sector == "Foret" then
+		tint.TintColor = Color3.fromRGB(236, 255, 219)
+	elseif mission.sector == "Port" then
+		tint.TintColor = Color3.fromRGB(213, 236, 255)
+		tint.Saturation = -0.23
+	elseif mission.sector == "Ruines" then
+		tint.TintColor = Color3.fromRGB(255, 215, 179)
+		tint.Saturation = -0.2
+	else
+		tint.TintColor = Color3.fromRGB(255, 244, 227)
+	end
+	tint.Parent = lighting
+	ambient = tint
 end
 
 local function onMissionEvent(kind: unknown, payload: unknown)
 	if kind == "Status" and typeof(payload) == "table" then
+		local previous = status.phase
 		status = payload :: MissionStatus
+		updateLight()
+		ExpeditionFX.status(status, MissionData.get(status.missionId), isMine())
+		if status.missionId and (previous == "Idle" or previous ~= status.phase) then
+			selectedId = status.missionId
+		end
 		renderBoard()
 	elseif kind == "Travel" then
 		travel(payload)
@@ -339,13 +422,15 @@ local function refreshObjective()
 	if mission and isMine() and (status.phase == "Active" or status.phase == "Ended") then
 		local remaining = if status.endsAt then status.endsAt - now() else 0
 		title = mission.name
-		detail = `Titans abattus : {status.kills} / {status.target} · Temps : {MissionData.formatTime(remaining)}`
+		detail = `Titans {status.kills}/{status.target}`
+			.. (if mission.taskCount > 0 then ` · {mission.taskLabel} {status.secured}/{mission.taskCount}` else "")
+			.. ` · {MissionData.formatTime(remaining)}`
 	elseif mission and isMine() and status.phase == "Briefing" then
-		title = `Préparation : {mission.name}`
+		title = mission.name
 		detail = `Départ dans {math.max(0, math.ceil((status.departAt or now()) - now()))} s`
 	else
-		title = "Quartier général"
-		detail = `Va au tableau des missions [{Config.MISSION_PROMPT_KEY.Name}]`
+		title = if player:GetAttribute("AtTraining") then "Entraînement" else "Quartier général"
+		detail = `[M] Tableau   ·   [{Config.MISSION_PROMPT_KEY.Name}] Consulter`
 	end
 	local key = title .. "|" .. detail
 	if key ~= lastObjective then
@@ -371,7 +456,7 @@ end
 -- Démarrage ----------------------------------------------------------------------------
 
 local function bindQG()
-	local qg = Workspace:WaitForChild(Tags.QG_NAME)
+	local qg = Workspace:WaitForChild("QG_Trost"):WaitForChild("Expeditions")
 	local boardPart = qg:WaitForChild(Tags.MISSION_BOARD)
 	local zone = qg:WaitForChild(Tags.MISSION_ZONE)
 	if not boardPart:IsA("BasePart") then
@@ -379,6 +464,24 @@ local function bindQG()
 		return
 	end
 	board = boardPart
+	local marker = Instance.new("BillboardGui")
+	marker.Name = "OrdresTrost"
+	marker.Adornee = boardPart
+	marker.StudsOffsetWorldSpace = Vector3.new(0, 8.5, 0)
+	marker.MaxDistance = 145
+	marker.Size = UDim2.fromOffset(168, 30)
+	marker.AlwaysOnTop = true
+	local title = Instance.new("TextLabel")
+	title.Size = UDim2.fromScale(1, 1)
+	title.BackgroundTransparency = 0.12
+	title.BackgroundColor3 = Color3.fromRGB(21, 46, 39)
+	title.Text = "◆   EXPÉDITIONS"
+	title.Font = Enum.Font.GothamBold
+	title.TextColor3 = Color3.fromRGB(243, 212, 153)
+	title.TextSize = 15
+	title.Parent = marker
+	marker.Parent = player:WaitForChild("PlayerGui")
+	beacon = marker
 	local notesFolder = qg:FindFirstChild(Tags.MISSION_NOTES)
 	if notesFolder then
 		for _, note in notesFolder:GetChildren() do
@@ -436,7 +539,11 @@ function MissionController.Start(_self: any)
 		end
 	end)
 	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
-		if boardOpen and not processed and input.KeyCode == Enum.KeyCode.Backspace then
+		if
+			boardOpen
+			and not processed
+			and (input.KeyCode == Enum.KeyCode.Backspace or input.KeyCode == Enum.KeyCode.ButtonB)
+		then
 			closeBoard(true)
 		end
 	end)

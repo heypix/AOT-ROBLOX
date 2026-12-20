@@ -30,15 +30,15 @@ export type BoardView = {
 }
 
 local TITLE_FONT = Font.new("rbxasset://fonts/families/Merriweather.json", Enum.FontWeight.Bold)
-local BODY_FONT = Font.fromEnum(Enum.Font.Garamond)
+local BODY_FONT = Font.fromEnum(Enum.Font.Gotham)
 local CREAM = Color3.fromRGB(242, 238, 230)
-local MUTED = Color3.fromRGB(175, 168, 155)
-local BRASS = Color3.fromRGB(201, 164, 92)
-local DARK = Color3.fromRGB(20, 17, 14)
-local PANEL = Color3.fromRGB(30, 26, 21)
+local MUTED = Color3.fromRGB(187, 193, 184)
+local BRASS = Color3.fromRGB(227, 188, 118)
+local DARK = Color3.fromRGB(22, 33, 35)
+local PANEL = Color3.fromRGB(12, 21, 24)
 local RED = Color3.fromRGB(190, 60, 50)
-local DESIGN_HEIGHT = 900
-local PANEL_SIZE = Vector2.new(540, 680)
+local DESIGN_HEIGHT = 1028
+local PANEL_SIZE = Vector2.new(540, 800)
 
 local MissionUI = {}
 
@@ -61,6 +61,7 @@ local detailStats: TextLabel
 local departButton: TextButton
 local fade: Frame
 local fadeTitle: TextLabel
+local ribbon: Frame
 local fadeSubtitle: TextLabel
 local result: CanvasGroup
 local resultTitle: TextLabel
@@ -128,7 +129,11 @@ end
 local function updateScale()
 	local camera = Workspace.CurrentCamera
 	if camera then
-		scale.Scale = math.clamp(camera.ViewportSize.Y / DESIGN_HEIGHT, 0.5, 1.25)
+		scale.Scale = math.clamp(
+			math.min(camera.ViewportSize.Y / DESIGN_HEIGHT, (camera.ViewportSize.X - 32) / PANEL_SIZE.X),
+			0.3,
+			1.25
+		)
 	end
 end
 
@@ -176,7 +181,7 @@ local function buildPanel()
 	panel = Instance.new("CanvasGroup")
 	panel.Name = "MissionBoard"
 	panel.AnchorPoint = Vector2.new(1, 0.5)
-	panel.Position = UDim2.new(1, -40, 0.5, 0)
+	panel.Position = UDim2.new(1, -16, 0.5, 0)
 	panel.Size = UDim2.fromOffset(PANEL_SIZE.X, PANEL_SIZE.Y)
 	panel.BackgroundColor3 = PANEL
 	panel.BackgroundTransparency = 0.08
@@ -202,13 +207,13 @@ local function buildPanel()
 	divider.Parent = panel
 
 	bannerFrame = Instance.new("Frame")
-	bannerFrame.BackgroundColor3 = Color3.fromRGB(60, 44, 24)
+	bannerFrame.BackgroundColor3 = Color3.fromRGB(38, 57, 55)
 	bannerFrame.Position = UDim2.fromOffset(26, 98)
 	bannerFrame.Size = UDim2.fromOffset(488, 46)
 	bannerFrame.Visible = false
 	bannerFrame.Parent = panel
 	corner(bannerFrame, 4)
-	bannerLabel = text(bannerFrame, "", 16, CREAM)
+	bannerLabel = text(bannerFrame, "", 15, CREAM)
 	bannerLabel.Position = UDim2.fromOffset(12, 6)
 	bannerLabel.Size = UDim2.fromOffset(330, 36)
 	bannerLabel.TextYAlignment = Enum.TextYAlignment.Center
@@ -227,7 +232,7 @@ local function buildPanel()
 	list.BackgroundTransparency = 1
 	list.BorderSizePixel = 0
 	list.Position = UDim2.fromOffset(26, 152)
-	list.Size = UDim2.fromOffset(494, 236)
+	list.Size = UDim2.fromOffset(494, 360)
 	list.ScrollBarThickness = 4
 	list.ScrollBarImageColor3 = BRASS
 	list.AutomaticCanvasSize = Enum.AutomaticSize.Y
@@ -243,7 +248,7 @@ local function buildPanel()
 		local row = Instance.new("TextButton")
 		row.Name = mission.id
 		row.LayoutOrder = index
-		row.AutoButtonColor = true
+		row.AutoButtonColor = false
 		row.Text = ""
 		row.BackgroundColor3 = DARK
 		row.Size = UDim2.fromOffset(480, 54)
@@ -272,7 +277,17 @@ local function buildPanel()
 		badge.Size = UDim2.fromOffset(110, 26)
 		badge.TextXAlignment = Enum.TextXAlignment.Center
 		badge.TextYAlignment = Enum.TextYAlignment.Center
-		corner(badge, 13)
+		corner(badge, 3)
+		badge.BackgroundTransparency = 0.83
+		badge.TextColor3 = info.color:Lerp(CREAM,0.42)
+		row.MouseEnter:Connect(function()
+			tween(accent,0.16,{Size=UDim2.new(0,8,1,0)})
+			tween(name,0.16,{Position=UDim2.fromOffset(22,6)})
+		end)
+		row.MouseLeave:Connect(function()
+			tween(accent,0.2,{Size=UDim2.new(0,4,1,0)})
+			tween(name,0.2,{Position=UDim2.fromOffset(16,6)})
+		end)
 		row.Activated:Connect(function()
 			if callbacks then
 				callbacks.onSelect(mission.id)
@@ -281,14 +296,14 @@ local function buildPanel()
 		rows[mission.id] = row
 	end
 
-	local detailTop = 400
+	local detailTop = 520
 	local divider2 = divider:Clone()
 	divider2.Position = UDim2.fromOffset(26, detailTop)
 	divider2.Parent = panel
 	detailName = text(panel, "", 24, BRASS)
 	detailName.Position = UDim2.fromOffset(26, detailTop + 10)
 	detailName.Size = UDim2.fromOffset(488, 30)
-	detailBriefing = text(panel, "", 18, CREAM, BODY_FONT)
+	detailBriefing = text(panel, "", 16, CREAM, BODY_FONT)
 	detailBriefing.Position = UDim2.fromOffset(26, detailTop + 44)
 	detailBriefing.Size = UDim2.fromOffset(488, 48)
 	detailStats = text(panel, "", 17, MUTED, BODY_FONT)
@@ -324,17 +339,31 @@ local function buildFade()
 	fade.ZIndex = 20
 	fade.Visible = false
 	fade.Parent = gui
-	fadeTitle = text(fade, "", 44, BRASS)
+	fade.BackgroundColor3 = Color3.fromRGB(9,16,19)
+	ribbon = Instance.new("Frame")
+	ribbon.BackgroundColor3 = BRASS
+	ribbon.BorderSizePixel = 0
+	ribbon.AnchorPoint = Vector2.new(.5,.5)
+	ribbon.Position = UDim2.fromScale(.5,.5)
+	ribbon.ZIndex = 21
+	ribbon.Parent = fade
+	fadeTitle = text(fade, "", 40, BRASS)
 	fadeTitle.AnchorPoint = Vector2.new(0.5, 0.5)
-	fadeTitle.Position = UDim2.fromScale(0.5, 0.46)
-	fadeTitle.Size = UDim2.fromOffset(900, 56)
+	fadeTitle.Position = UDim2.new(.5,0,.5,-40)
+	fadeTitle.Size = UDim2.new(.9,0,0,56)
+	fadeTitle.TextScaled=true
+	local maxSize=Instance.new("UITextSizeConstraint",fadeTitle)
+	maxSize.MaxTextSize=40
 	fadeTitle.TextXAlignment = Enum.TextXAlignment.Center
 	fadeTitle.TextTransparency = 1
 	fadeTitle.ZIndex = 21
 	fadeSubtitle = text(fade, "", 22, CREAM, BODY_FONT)
 	fadeSubtitle.AnchorPoint = Vector2.new(0.5, 0.5)
-	fadeSubtitle.Position = UDim2.fromScale(0.5, 0.53)
-	fadeSubtitle.Size = UDim2.fromOffset(900, 30)
+	fadeSubtitle.Position = UDim2.new(.5,0,.5,30)
+	fadeSubtitle.Size = UDim2.new(.9,0,0,30)
+	fadeSubtitle.TextScaled=true
+	local subSize=Instance.new("UITextSizeConstraint",fadeSubtitle)
+	subSize.MaxTextSize=19
 	fadeSubtitle.TextXAlignment = Enum.TextXAlignment.Center
 	fadeSubtitle.TextTransparency = 1
 	fadeSubtitle.ZIndex = 21
@@ -444,8 +473,8 @@ end
 function MissionUI.openBoard(boardCallbacks: BoardCallbacks)
 	callbacks = boardCallbacks
 	panel.Visible = true
-	panel.Position = UDim2.fromScale(1, 0.5)
-	tween(panel, 0.45, { GroupTransparency = 0, Position = UDim2.new(1, -40, 0.5, 0) }, Enum.EasingStyle.Quint)
+	panel.Position = UDim2.new(1, 0, 0.5, 0)
+	tween(panel, 0.45, { GroupTransparency = 0, Position = UDim2.new(1, -16, 0.5, 0) }, Enum.EasingStyle.Quint)
 end
 
 function MissionUI.closeBoard(time: number)
@@ -453,7 +482,7 @@ function MissionUI.closeBoard(time: number)
 	if not panel.Visible then
 		return
 	end
-	tween(panel, time, { GroupTransparency = 1, Position = UDim2.fromScale(1, 0.5) })
+	tween(panel, time, { GroupTransparency = 1, Position = UDim2.new(1, 0, 0.5, 0) })
 	task.delay(time, function()
 		if not callbacks then
 			panel.Visible = false
@@ -467,25 +496,39 @@ function MissionUI.renderBoard(view: BoardView)
 		if selectedStroke then
 			selectedStroke.Thickness = if id == view.selectedId then 2 else 0
 		end
-		row.BackgroundColor3 = if id == view.selectedId then Color3.fromRGB(52, 42, 28) else DARK
+		tween(row,0.2,{BackgroundColor3=if id == view.selectedId then Color3.fromRGB(57, 71, 62) else DARK})
 	end
 
 	local mission = MissionData.get(view.selectedId)
 	if mission then
 		local info = MissionData.DIFFICULTIES[mission.difficulty]
 		local hex = info.color:ToHex()
+		if detailName.Text ~= mission.name then
+			detailName.TextTransparency=1
+			detailName.Position=UDim2.fromOffset(42,530)
+			tween(detailName,.26,{TextTransparency=0,Position=UDim2.fromOffset(26,530)})
+			detailBriefing.TextTransparency=1
+			tween(detailBriefing,.36,{TextTransparency=0})
+		end
 		detailName.Text = mission.name
 		detailBriefing.Text = mission.briefing
 		detailStats.Text = table.concat({
 			`Zone : <font color="#F2EEE6">{mission.zone}</font>   ·   Difficulté : <font color="#{hex}">{info.label}</font>`,
-			`Objectif : <font color="#F2EEE6">abattre {mission.titanCount} titans</font> ({mission.maxAlive} en même temps)`,
+			`Objectifs   <font color="#F2EEE6">{mission.titanCount} titans</font>` .. (if mission.taskCount > 0
+				then `   ·   <font color="#F2EEE6">{mission.taskCount} {mission.taskLabel}</font>`
+				else ""),
 			`Temps limite : <font color="#F2EEE6">{MissionData.formatTime(mission.timeLimit)}</font>   ·   Puissance des titans : <font color="#F2EEE6">×{mission.titanStrength}</font>`,
 			`Récompenses : <font color="#C9A45C">{mission.rewardCoins} pièces · {mission.rewardXp} XP</font>`,
 		}, "\n")
 	end
 
-	bannerFrame.Visible = view.bannerText ~= nil
-	bannerLabel.Text = view.bannerText or ""
+	bannerFrame.Visible = true
+	local soldier = game:GetService("Players").LocalPlayer
+	bannerLabel.Size = UDim2.fromOffset(if view.bannerButton then 330 else 460, 36)
+	bannerLabel.Text = view.bannerText
+		or `Session     {soldier:GetAttribute("MissionCoins") or 0} pièces    ·    {soldier:GetAttribute("MissionXP") or 0} XP    ·    Victoires   {soldier:GetAttribute(
+			"MissionWins"
+		) or 0}`
 	bannerButton.Visible = view.bannerButton ~= nil
 	bannerButton.Text = view.bannerButton or ""
 
@@ -499,6 +542,10 @@ end
 
 function MissionUI.fadeIn(title: string, subtitle: string, time: number)
 	fade.Visible = true
+	ribbon.Size=UDim2.fromOffset(0,1)
+	tween(ribbon,time*2.3,{Size=UDim2.new(.34,0,0,1)})
+	fadeTitle.Position=UDim2.new(.5,0,.5,-21)
+	tween(fadeTitle,time*1.6,{Position=UDim2.new(.5,0,.5,-40)})
 	fadeTitle.Text = title
 	fadeSubtitle.Text = subtitle
 	tween(fade, time, { BackgroundTransparency = 0 })
@@ -507,6 +554,7 @@ function MissionUI.fadeIn(title: string, subtitle: string, time: number)
 end
 
 function MissionUI.fadeOut(time: number)
+	tween(ribbon,time*.7,{Size=UDim2.fromOffset(0,1)})
 	tween(fade, time, { BackgroundTransparency = 1 })
 	tween(fadeTitle, time * 0.6, { TextTransparency = 1 })
 	tween(fadeSubtitle, time * 0.6, { TextTransparency = 1 })
@@ -527,7 +575,9 @@ function MissionUI.showResult(data: MissionResult, returnIn: number)
 		`<font color="#AFA89B">{if mission then mission.name else ""}</font>`,
 		data.reason,
 		"",
-		`Titans abattus : <b>{data.kills} / {data.target}</b>`,
+		`Titans   <b>{data.kills}/{data.target}</b>` .. (if mission and mission.taskCount > 0
+			then `    ·    {mission.taskLabel}   <b>{data.secured}/{mission.taskCount}</b>`
+			else ""),
 		`Durée : <b>{MissionData.formatTime(data.duration)}</b>`,
 		`Récompenses : <font color="#C9A45C"><b>{data.rewardCoins} pièces · {data.rewardXp} XP</b></font>`,
 	}, "\n")

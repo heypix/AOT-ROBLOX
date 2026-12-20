@@ -43,7 +43,7 @@ local POSE: { [string]: CFrame } = {
 	RightShoulder = CFrame.Angles(math.rad(-35), 0, math.rad(20)),
 }
 local POSE_BLEND_SPEED = 6
-local TURN_SPEED = 10
+local TURN_SPEED = 4 -- plus doux : le corps tourne progressivement vers la direction du vol
 local FOV_BLEND_SPEED = 4
 local RETICLE_SIZE = 10 -- point central
 local RETICLE_GAP = 30 -- écart entre les deux crochets ( · )
@@ -246,6 +246,7 @@ local function buildReticle()
 		bracket.TextSize = 30
 		bracket.TextColor3 = RETICLE_IDLE
 		bracket.TextStrokeTransparency = 0.6
+		bracket.Visible = false -- arcs retirés (Teo) : on garde le point central + les flèches des grappins
 		bracket.Parent = reticle
 		table.insert(reticleBrackets, bracket)
 	end

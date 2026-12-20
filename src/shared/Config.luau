@@ -6,35 +6,35 @@ local Config = {
 	GRAPPLE_MAX_DISTANCE = 120,
 	GRAPPLE_DISTANCE_TOLERANCE = 15, -- marge serveur pour la latence
 	GRAPPLE_MIN_ANCHOR_DISTANCE = 4, -- en dessous, on arrête de tirer
-	GRAPPLE_RATE_PER_SECOND = 8,
-	GRAPPLE_HOOK_SPEED = 420, -- vitesse du crochet en vol (studs/s), la traction commence à l'impact
+	GRAPPLE_RATE_PER_SECOND = 14,
+	GRAPPLE_HOOK_SPEED = 900, -- vitesse du crochet en vol (studs/s), la traction commence à l'impact
 	GRAPPLE_RETRACT_TIME = 0.15, -- durée du rembobinage visuel
 	GRAPPLE_ROPE_SLACK = 3, -- mou du câble pendant le vol du crochet
 	-- Balancier (swing) : le câble a une longueur qui raccourcit peu à peu (enrouleur).
-	GRAPPLE_REEL_SPEED = 30, -- enroulement du câble sans boost (studs/s)
-	GRAPPLE_REEL_BOOST_SPEED = 75, -- enroulement avec boost
-	GRAPPLE_ROPE_STIFFNESS = 8, -- vitesse de rappel quand le câble est trop long (1/s)
-	GRAPPLE_GRAVITY_SCALE = 0.55, -- part de la gravité ressentie quand on est accroché
+	GRAPPLE_REEL_SPEED = 32, -- enroulement du câble sans boost (studs/s) : A/E tirent déjà fort
+	GRAPPLE_REEL_BOOST_SPEED = 60, -- enroulement avec boost (Espace = coup de boost en plus)
+	GRAPPLE_ROPE_STIFFNESS = 5, -- vitesse de rappel quand le câble est trop long (1/s)
+	GRAPPLE_GRAVITY_SCALE = 0.75, -- part de la gravité ressentie quand on est accroché
 	GRAPPLE_AIR_CONTROL = 70, -- accélération des touches de déplacement pendant le swing
 	GRAPPLE_BOOST_THRUST = 90, -- poussée du gaz vers la caméra et l'ancre
 	GRAPPLE_MAX_SWING_SPEED = 160, -- vitesse max simulée par le client
 
 	-- Sensations de vol (client, visuel seulement)
 	ODM_FOV_BASE = 70,
-	ODM_FOV_MAX_BONUS = 22, -- champ de vision en plus à grande vitesse
+	ODM_FOV_MAX_BONUS = 30, -- champ de vision en plus à grande vitesse
 	ODM_FOV_SPEED_START = 40, -- vitesse à partir de laquelle le champ s'élargit
 	ODM_SPEED_LINES_START = 70, -- vitesse à partir de laquelle les lignes de vitesse apparaissent
 	-- Sons : sons intégrés à Roblox en attendant de vrais sons (remplacer par des rbxassetid://).
-	ODM_SOUND_FIRE = "rbxasset://sounds/action_jump.mp3",
-	ODM_SOUND_IMPACT = "rbxasset://sounds/action_jump_land.mp3",
-	ODM_SOUND_WIND = "rbxasset://sounds/action_falling.ogg",
-	ODM_SOUND_GAS = "rbxasset://sounds/action_falling.ogg",
+	ODM_SOUND_FIRE = "rbxassetid://9113612424",
+	ODM_SOUND_IMPACT = "rbxassetid://9113612888",
+	ODM_SOUND_WIND = "rbxassetid://687874741",
+	ODM_SOUND_GAS = "rbxassetid://6695868929",
 	ODM_POSE_SPEED = 25, -- vitesse au-dessus de laquelle on prend la pose de vol
 
 	-- Gaz (T003)
-	GAS_MAX = 100,
-	GAS_GRAPPLE_COST_PER_SECOND = 3,
-	GAS_BOOST_COST_PER_SECOND = 15,
+	GAS_MAX = 300,
+	GAS_GRAPPLE_COST_PER_SECOND = 2,
+	GAS_BOOST_COST_PER_SECOND = 10,
 
 	-- Lames et coups (T005)
 	BLADE_DURABILITY = 8, -- coups par paire de lames
@@ -84,7 +84,7 @@ local Config = {
 
 	-- Missions et QG (T028)
 	QG_ORIGIN = Vector3.new(0, 0, 2000), -- QG loin de la carte des missions : les titans n'y vont pas
-	MISSION_BOARD_RANGE = 22, -- distance max joueur -> zone du tableau pour lancer ou rejoindre
+	MISSION_BOARD_RANGE = 13, -- distance max joueur -> zone du tableau pour lancer ou rejoindre
 	MISSION_PROMPT_KEY = Enum.KeyCode.F, -- Q et E servent déjà aux grappins
 	MISSION_BRIEFING_TIME = 6, -- secondes entre « Partir » et le départ (les autres peuvent rejoindre)
 	MISSION_TRAVEL_FADE = 0.8, -- fondu au noir avant la téléportation

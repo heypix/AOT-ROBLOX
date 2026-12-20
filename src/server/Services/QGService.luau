@@ -410,6 +410,16 @@ function QGService.isNearBoard(position: Vector3): boolean
 end
 
 function QGService.Init(_self: any)
+	local home = Workspace:FindFirstChild("QG_Trost")
+	local desk = home and home:FindFirstChild("Expeditions")
+	local marker = desk and desk:FindFirstChild(Tags.MISSION_ZONE)
+	local arrival = Workspace:FindFirstChild("SpawnLocation")
+	if marker and marker:IsA("BasePart") and arrival and arrival:IsA("SpawnLocation") then
+		zonePart = marker
+		local pos = arrival.Position + Vector3.new(0, arrival.Size.Y / 2 + 3, 0)
+		spawnCFrame = CFrame.lookAt(pos, Vector3.new(marker.Position.X, pos.Y, marker.Position.Z))
+		return
+	end
 	local qg = Workspace:FindFirstChild(Tags.QG_NAME)
 	if not (qg and qg:FindFirstChild(Tags.MISSION_BOARD) and qg:FindFirstChild(Tags.MISSION_ZONE)) then
 		if qg then

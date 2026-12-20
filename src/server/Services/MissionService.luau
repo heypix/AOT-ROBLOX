@@ -37,6 +37,14 @@ local current: MissionDefinition? = nil
 local participants: { Player } = {}
 local deathConnections: { [Player]: RBXScriptConnection } = {}
 local kills = 0
+local secured = 0
+local objectives: Model? = nil
+local function clearPosts()
+	if objectives then
+		objectives:Destroy()
+		objectives = nil
+	end
+end
 local departAt: number? = nil
 local startedAt = 0
 local endsAt: number? = nil
@@ -64,6 +72,7 @@ local function buildStatus(): MissionStatus
 		participants = ids,
 		participantNames = names,
 		kills = kills,
+		secured = secured,
 		target = if mission then mission.titanCount else 0,
 		departAt = departAt,
 		endsAt = endsAt,
@@ -90,29 +99,48 @@ local function removeParticipant(player: Player)
 	local index = table.find(participants, player)
 	if index then
 		table.remove(participants, index)
+		player:SetAttribute("InExpedition", false)
 	end
 	stopWatchingDeath(player)
 end
 
 -- Fondu au noir chez le client, puis téléportation (serveur) au milieu du fondu.
+local function moveTo(player: Player, destination: CFrame)
+	local character = player.Character
+	if not character or not Characters.getAliveHumanoid(player) then
+		return
+	end
+	ODMService.prepareTeleport(player)
+	CombatService.refillBlades(player)
+	character:PivotTo(destination)
+	local root = Characters.getRoot(player)
+	if root then
+		root.AssemblyLinearVelocity = Vector3.zero
+		root.AssemblyAngularVelocity = Vector3.zero
+	end
+	SquadService.teleport(player, destination)
+end
+
 local function travel(player: Player, title: string, subtitle: string, destination: CFrame, id: number)
-	missionEvent:FireClient(player, "Travel", { title = title, subtitle = subtitle })
+	local leavingPhase = phase
+	local traveler = player.Character
+	task.spawn(function()
+		pcall(function()
+			player:RequestStreamAroundAsync(destination.Position, 2)
+		end)
+	end)
+	missionEvent:FireClient(player, "Travel", { title = title, subtitle = subtitle, landing = if leavingPhase == "Active" then destination.Position else nil })
 	task.delay(Config.MISSION_TRAVEL_FADE, function()
-		if runId ~= id or player.Parent ~= Players then
+		if
+			runId ~= id
+			or phase ~= leavingPhase
+			or player.Parent ~= Players
+			or not isParticipant(player)
+			or traveler ~= player.Character
+		then
 			return
 		end
-		local character = player.Character
-		if not character or not Characters.getAliveHumanoid(player) then
-			return
-		end
-		ODMService.prepareTeleport(player)
-		CombatService.refillBlades(player)
-		character:PivotTo(destination)
-		local root = Characters.getRoot(player)
-		if root then
-			root.AssemblyLinearVelocity = Vector3.zero
-		end
-		SquadService.teleport(player, destination)
+		moveTo(player, destination)
 	end)
 end
 
@@ -124,6 +152,8 @@ local function reset()
 	phase = "Idle"
 	current = nil
 	kills = 0
+	secured = 0
+	clearPosts()
 	departAt = nil
 	endsAt = nil
 	TitanService.clear()
@@ -137,19 +167,28 @@ local function finish(success: boolean, reason: string)
 	end
 	phase = "Ended"
 	endsAt = nil
-	TitanService.stopWave()
+	TitanService.clear()
+	clearPosts()
 	local result: MissionResult = {
 		missionId = mission.id,
 		success = success,
 		reason = reason,
 		kills = kills,
+		secured = secured,
 		target = mission.titanCount,
 		duration = now() - startedAt,
 		rewardCoins = if success then mission.rewardCoins else 0,
-		rewardXp = if success then mission.rewardXp else math.floor(mission.rewardXp * kills / mission.titanCount),
+		rewardXp = if success
+			then mission.rewardXp
+			else math.floor(mission.rewardXp * 0.5 * (kills + secured) / (mission.titanCount + mission.taskCount)),
 	}
-	-- TODO T016 : créditer les pièces et l'XP dans le profil (pas encore de sauvegarde, T006).
 	for _, player in participants do
+		stopWatchingDeath(player)
+		player:SetAttribute("MissionCoins", (player:GetAttribute("MissionCoins") or 0) + result.rewardCoins)
+		player:SetAttribute("MissionXP", (player:GetAttribute("MissionXP") or 0) + result.rewardXp)
+		if success then
+			player:SetAttribute("MissionWins", (player:GetAttribute("MissionWins") or 0) + 1)
+		end
 		missionEvent:FireClient(player, "Result", result)
 	end
 	broadcast()
@@ -170,6 +209,253 @@ local function finish(success: boolean, reason: string)
 	end)
 end
 
+local function checkGoals()
+	local mission = current
+	if not mission or phase ~= "Active" then
+		return
+	end
+	if endsAt and now() >= endsAt then
+		finish(false, "Temps écoulé.")
+	elseif kills >= mission.titanCount and secured >= mission.taskCount then
+		finish(true, "Secteur sécurisé. Tous les objectifs sont remplis.")
+	else
+		broadcast()
+	end
+end
+
+local function createPosts(mission: MissionDefinition)
+	local run = runId
+	local sites = Instance.new("Model")
+	sites.Name = "ObjectifsExpedition"
+	sites.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+	objectives = sites
+	local aid = mission.taskKind == "Aid"
+	local cargo = mission.taskKind == "Cargo"
+	local caption = if aid then "BLESSÉ" elseif cargo then "CARGAISON" else "BALISE"
+	local action = if aid then "Soigner" elseif cargo then "Récupérer" else "Allumer"
+	local gold = Color3.fromRGB(247, 195, 103)
+	local oak = Color3.fromRGB(121, 76, 45)
+	local metal = Color3.fromRGB(54, 58, 56)
+	-- Le fanion de repli reste au point de déploiement.
+	do
+		local rally = MapService.getMissionStart() * CFrame.new(18, -4, -8)
+		local function makeFlagPart(
+			name: string,
+			offset: CFrame,
+			size: Vector3,
+			color: Color3,
+			material: Enum.Material
+		): Part
+			local p = Instance.new("Part")
+			p.Name = name
+			p.CFrame = rally * offset
+			p.Size = size
+			p.Anchored = true
+			p.Color = color
+			p.Material = material
+			p.CanCollide = false
+			p.Parent = sites
+			return p
+		end
+		local pole =
+			makeFlagPart("Mât de repli", CFrame.new(0, 6, 0), Vector3.new(0.45, 12, 0.45), oak, Enum.Material.Wood)
+		makeFlagPart(
+			"Étendard",
+			CFrame.new(-2.6, 9, 0),
+			Vector3.new(5.2, 4.4, 0.15),
+			Color3.fromRGB(29, 74, 60),
+			Enum.Material.Fabric
+		)
+		for _, sign in { -1, 1 } do
+			makeFlagPart(
+				"Chevron",
+				CFrame.new(-2.6 + 0.7 * sign, 9, 0) * CFrame.Angles(0, 0, 0.62 * sign),
+				Vector3.new(1.86, 0.34, 0.23),
+				gold,
+				Enum.Material.Metal
+			)
+		end
+		makeFlagPart("Pommeau", CFrame.new(0, 12, 0), Vector3.new(0.75, 0.75, 0.75), gold, Enum.Material.Metal).Shape =
+			Enum.PartType.Ball
+		local marker = Instance.new("BillboardGui")
+		marker.Name = "Repli"
+		marker.Size = UDim2.fromOffset(114, 24)
+		marker.StudsOffsetWorldSpace = Vector3.new(0, 8, 0)
+		marker.MaxDistance = 960
+		marker.AlwaysOnTop = true
+		marker.Parent = pole
+		local label = Instance.new("TextLabel")
+		label.BackgroundColor3 = Color3.fromRGB(22, 54, 46)
+		label.BackgroundTransparency = 0.22
+		label.Size = UDim2.fromScale(1, 1)
+		label.Font = Enum.Font.GothamMedium
+		label.TextColor3 = Color3.fromRGB(224, 238, 226)
+		label.Text = "REPLI   ·   QG"
+		label.TextSize = 13
+		label.Parent = marker
+		local handle = Instance.new("Attachment")
+		handle.Position = Vector3.new(0, -3, 0)
+		handle.Parent = pole
+		local exit = Instance.new("ProximityPrompt")
+		exit.ActionText = "Abandonner et rentrer"
+		exit.ObjectText = "Repli sans récompense"
+		exit.MaxActivationDistance = 8
+		exit.RequiresLineOfSight = false
+		exit.HoldDuration = 1.8
+		exit.KeyboardKeyCode = Config.MISSION_PROMPT_KEY
+		exit.GamepadKeyCode = Enum.KeyCode.ButtonX
+		exit.Parent = handle
+		exit.Triggered:Connect(function(player: Player)
+			if phase ~= "Active" or runId ~= run or not isParticipant(player) then
+				return
+			end
+			local root = Characters.getRoot(player)
+			if
+				not root
+				or not Characters.getAliveHumanoid(player)
+				or (root.Position - handle.WorldPosition).Magnitude > 10
+			then
+				return
+			end
+			removeParticipant(player)
+			moveTo(player, QGService.getSpawnCFrame())
+			if #participants == 0 then
+				reset()
+			else
+				broadcast()
+			end
+			notice(player, "Retour à Trost. Aucune récompense de mission.")
+		end)
+	end
+	for i = 1, mission.taskCount do
+		local base = MapService.getPost(i)
+		local model = Instance.new("Model")
+		model.Name = caption .. " " .. i
+		model.Parent = sites
+		local function part(name: string, offset: CFrame, size: Vector3, color: Color3, mat: Enum.Material): Part
+			local p = Instance.new("Part")
+			p.Name = name
+			p.Anchored = true
+			p.CanCollide = false
+			p.Size = size
+			p.Color = color
+			p.CFrame = base * offset
+			p.Material = mat
+			p.Parent = model
+			return p
+		end
+		local V = Vector3.new
+		local F = CFrame.new
+		local anchor: Part
+		if aid then
+			part("Brancard", F(0, 0.42, 0), V(3, 0.45, 6), Color3.fromRGB(205, 186, 141), Enum.Material.Fabric)
+			for _, sign in { -1, 1 } do
+				part("Poignée", F(sign * 1.52, 0.41, 0), V(0.18, 0.22, 7), oak, Enum.Material.Wood)
+				part("Botte", F(0.46 * sign, 1, 2.38), V(0.76, 0.87, 1.05), metal, Enum.Material.SmoothPlastic)
+				part(
+					"Bras",
+					F(1.05 * sign, 1, 0),
+					V(0.48, 0.68, 2.1),
+					Color3.fromRGB(134, 88, 54),
+					Enum.Material.Fabric
+				)
+			end
+			part(
+				"Visage",
+				F(0, 1.1, -1.98),
+				V(1.18, 1.13, 1.12),
+				Color3.fromRGB(207, 155, 115),
+				Enum.Material.SmoothPlastic
+			)
+			part("Cheveux", F(0, 1.16, -2.46), V(1.27, 1.16, 0.45), metal, Enum.Material.SmoothPlastic)
+			anchor =
+				part("Couverture", F(0, 1, 0.43), V(1.85, 1.05, 3.8), Color3.fromRGB(44, 81, 66), Enum.Material.Fabric)
+			part("Secours", F(0, 1.55, 0), V(1.25, 0.04, 0.36), gold, Enum.Material.Neon)
+			part("Secours", F(0, 1.55, 0), V(0.36, 0.05, 1.25), gold, Enum.Material.Neon)
+		elseif cargo then
+			anchor = part("Caisse", F(0, 1.5, 0), V(4.5, 3, 3.5), oak, Enum.Material.WoodPlanks)
+			for _, sign in { -1, 1 } do
+				part("Cerclage", F(sign * 1.7, 1.5, 0), V(0.32, 3.13, 3.6), metal, Enum.Material.Metal)
+				part(
+					"Marque",
+					F(0, 1.5, sign * 1.77) * CFrame.Angles(0, 0, 0.785),
+					V(1.35, 1.35, 0.1),
+					gold,
+					Enum.Material.Metal
+				)
+			end
+		else
+			part("Socle", F(0, 0.25, 0), V(3, 0.5, 3), metal, Enum.Material.Metal)
+			part("Mât", F(0, 1.8, 0), V(0.65, 3, 0.65), oak, Enum.Material.Wood)
+			anchor =
+				part("Lanterne", F(0, 3.85, 0), V(1.42, 1.65, 1.42), Color3.fromRGB(116, 84, 54), Enum.Material.Glass)
+			for _, y in { 3, 4.7 } do
+				part("Cadre", F(0, y, 0), V(1.85, 0.22, 1.85), metal, Enum.Material.Metal)
+			end
+		end
+		local marker = Instance.new("BillboardGui")
+		marker.Name = "Repère"
+		marker.Size = UDim2.fromOffset(128, 28)
+		marker.StudsOffsetWorldSpace = V(0, 12 - anchor.Position.Y + base.Position.Y, 0)
+		marker.MaxDistance = 1100
+		marker.AlwaysOnTop = true
+		marker.Parent = anchor
+		local label = Instance.new("TextLabel")
+		label.Size = UDim2.fromScale(1, 1)
+		label.BackgroundColor3 = Color3.fromRGB(26, 35, 32)
+		label.BackgroundTransparency = 0.15
+		label.TextColor3 = gold
+		label.TextSize = 14
+		label.Font = Enum.Font.GothamBold
+		label.Text = string.format("%02d   %s", i, caption)
+		label.Parent = marker
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.ActionText = action
+		prompt.ObjectText = caption .. " " .. i
+		prompt.KeyboardKeyCode = Config.MISSION_PROMPT_KEY
+		prompt.GamepadKeyCode = Enum.KeyCode.ButtonX
+		prompt.HoldDuration = 0.75
+		prompt.RequiresLineOfSight = false
+		prompt.MaxActivationDistance = 10
+		prompt.Parent = anchor
+		local done = false
+		prompt.Triggered:Connect(function(player: Player)
+			if done or phase ~= "Active" or runId ~= run or not isParticipant(player) then
+				return
+			end
+			local root = Characters.getRoot(player)
+			if
+				not root
+				or not Characters.getAliveHumanoid(player)
+				or (root.Position - anchor.Position).Magnitude > 12
+			then
+				return
+			end
+			done = true
+			prompt.Enabled = false
+			marker.Enabled = false
+			if aid or cargo then
+				model:Destroy()
+			else
+				anchor.Material = Enum.Material.Neon
+				anchor.Color = gold
+				local light = Instance.new("PointLight")
+				light.Color = gold
+				light.Range = 25
+				light.Brightness = 3
+				light.Parent = anchor
+				local fire = Instance.new("Fire")
+				fire.Size = 6
+				fire.Heat = 8
+				fire.Parent = anchor
+			end
+			secured += 1
+			checkGoals()
+		end)
+	end
+	sites.Parent = Workspace
+end
+
 local function watchDeath(player: Player)
 	stopWatchingDeath(player)
 	local character = player.Character
@@ -181,13 +467,13 @@ local function watchDeath(player: Player)
 		if phase ~= "Active" or not isParticipant(player) then
 			return
 		end
-		removeParticipant(player)
-		notice(player, "Tu es tombé. Retourne au tableau des missions pour rejoindre l'expédition.")
-		if #participants == 0 then
+		if #participants == 1 then
 			finish(false, "Toute l'expédition est tombée.")
-		else
-			broadcast()
+			return
 		end
+		removeParticipant(player)
+		notice(player, "Tu es tombé. Reviens au tableau pour rejoindre ton groupe.")
+		broadcast()
 	end)
 end
 
@@ -199,7 +485,8 @@ local function deploy(player: Player)
 	end
 	local index = table.find(participants, player) or 1
 	local side = if index % 2 == 0 then 1 else -1
-	local offset = Vector3.new(side * math.ceil((index - 1) / 2) * ARRIVAL_SPACING, 0, 0)
+	local slot = (index - 1) % 5
+	local offset = Vector3.new(side * math.ceil(slot / 2) * ARRIVAL_SPACING, 0, math.floor((index - 1) / 5) * 7)
 	local destination = MapService.getMissionStart() * CFrame.new(offset)
 	local difficulty = MissionData.DIFFICULTIES[mission.difficulty]
 	travel(player, mission.name, `{mission.zone} · {difficulty.label}`, destination, runId)
@@ -223,6 +510,7 @@ local function launch()
 	end
 	phase = "Active"
 	kills = 0
+	createPosts(mission)
 	departAt = nil
 	startedAt = now() + Config.MISSION_TRAVEL_FADE
 	endsAt = startedAt + mission.timeLimit
@@ -245,7 +533,13 @@ local function launch()
 end
 
 local function startBriefing(player: Player, mission: MissionDefinition)
+	if not MapService.selectSector(mission.sector) then
+		notice(player, "Secteur indisponible. Choisis une autre sortie.")
+		return
+	end
 	runId += 1
+	player:SetAttribute("InExpedition", true)
+	secured = 0
 	phase = "Briefing"
 	current = mission
 	kills = 0
@@ -316,9 +610,11 @@ local function onRequest(player: Player, action: unknown, missionId: unknown)
 		return
 	end
 	if phase == "Briefing" then
+		player:SetAttribute("InExpedition", true)
 		table.insert(participants, player)
 		broadcast()
 	elseif phase == "Active" then
+		player:SetAttribute("InExpedition", true)
 		table.insert(participants, player)
 		deploy(player)
 		broadcast()
@@ -333,11 +629,7 @@ local function onTitanKilled()
 		return
 	end
 	kills += 1
-	if kills >= mission.titanCount then
-		finish(true, "Tous les titans ont été abattus.")
-	else
-		broadcast()
-	end
+	checkGoals()
 end
 
 local function onPlayerRemoving(player: Player)
