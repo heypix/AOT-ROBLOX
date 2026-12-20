@@ -3,13 +3,20 @@
 -- Un quartier en demi-cercle collé à la muraille principale : muraille géante à contreforts,
 -- rails et canons sur le chemin de ronde, plus de 1 500 maisons serrées à colombages et toits de
 -- tuiles, beffroi, canal et ponts, campagne au-delà du mur.
--- Tout est construit en parts (aucun modèle externe) dans un Model rendu par District.build ;
--- Mission01Set le pose dans le secteur au début de la mission et le détruit à la fin.
+-- Le tout tient dans un Model rendu par District.build ; Mission01Set le pose dans le secteur au
+-- début de la mission et le détruit à la fin.
 -- Plan des maisons : Mission01DistrictLayout (généré par tools/district/generate.py).
+--
+-- Décor : si les modèles Blender sont importés dans ServerStorage/DecorHautepierre (voir
+-- Mission01Decor et tools/decor/LISEZMOI.md), maisons, murailles, porte, canons, beffroi, tour de
+-- guet, ponts, marché, fontaine et arbres sont des MeshParts. Les murailles, la tour, le beffroi et
+-- les ponts gardent alors leurs blocs, invisibles, pour les collisions (mêmes appuis qu'avant).
+-- Sans le dossier (ou pour un modèle manquant), tout reste en blocs comme avant.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Data = require(ReplicatedStorage.Shared.Modules.Mission01Data)
+local Decor = require(script.Parent.Mission01Decor)
 local Layout = require(script.Parent.Mission01DistrictLayout)
 
 local District = {}
@@ -57,12 +64,21 @@ local TIMBER = {
 	Color3.fromRGB(92, 64, 44),
 	Color3.fromRGB(58, 42, 32),
 }
+local SHUTTER = {
+	Color3.fromRGB(62, 96, 84),
+	Color3.fromRGB(70, 84, 118),
+	Color3.fromRGB(128, 52, 44),
+	Color3.fromRGB(96, 110, 70),
+	Color3.fromRGB(150, 120, 70),
+}
 
 -- Construction -----------------------------------------------------------------------------
 
 local origin = CFrame.identity
 local created = 0
 local rng = Random.new(812)
+local useMeshes = false -- modèles Blender disponibles (ServerStorage/DecorHautepierre)
+local ghost = false -- blocs de collision invisibles sous un modèle Blender
 
 local function pause()
 	created += 1
@@ -91,6 +107,10 @@ local function part(
 	p.Material = material or Enum.Material.SmoothPlastic
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
+	if ghost then
+		p.Transparency = 1
+		p.CastShadow = false
+	end
 	p.Parent = parent
 	pause()
 	return p
@@ -107,6 +127,10 @@ local function wedge(parent: Instance, name: string, cf: CFrame, size: Vector3, 
 	w.Material = material or Enum.Material.SmoothPlastic
 	w.TopSurface = Enum.SurfaceType.Smooth
 	w.BottomSurface = Enum.SurfaceType.Smooth
+	if ghost then
+		w.Transparency = 1
+		w.CastShadow = false
+	end
 	w.Parent = parent
 	pause()
 	return w
@@ -137,6 +161,27 @@ local function L(x: number, y: number, z: number, yaw: number?): CFrame
 	return origin * F(x, y, z) * CFrame.Angles(0, yaw or 0, 0)
 end
 
+-- Taille de référence d'un modèle Blender, ou nil s'il n'est pas importé (on garde les blocs).
+local function meshSize(name: string): Vector3?
+	return if useMeshes then Decor.nominal(name) else nil
+end
+
+-- Pose un modèle Blender (voir Mission01Decor.place). Renvoie false s'il manque.
+local function decor(name: string, parent: Instance, base: CFrame, stretch: Vector3?, opts: Decor.Options?): boolean
+	if not useMeshes then
+		return false
+	end
+	local m, count = Decor.place(name, base, stretch, opts)
+	if not m then
+		return false
+	end
+	m.Parent = parent
+	for _ = 1, count do
+		pause()
+	end
+	return true
+end
+
 -- Toit à deux pans (faîtage le long de X local), posé à la hauteur `top` du repère `base`.
 local function gableRoof(parent: Instance, base: CFrame, top: number, w: number, d: number, color: Color3)
 	local rise = math.clamp(d * 0.42, 5, 11)
@@ -158,7 +203,38 @@ end
 
 local STOREY = 9
 
+-- Maison Blender : gabarit selon les étages (2 à 4) et la largeur, étiré à la parcelle, couleurs et
+-- options (cheminée, lucarne) du plan.
+local function houseMesh(parent: Instance, h: { number }): boolean
+	if not useMeshes then
+		return false
+	end
+	local floors = math.clamp(h[6], 1, 4)
+	local storeys = math.max(floors, 2)
+	local name = string.format("Maison_%dE_%s", storeys, if h[4] >= 15.5 then "Large" else "Etroite")
+	local size = meshSize(name)
+	if not size then
+		return false
+	end
+	local plaster = PLASTER[h[8] + 1]
+	local roof = ROOF[h[9] + 1]
+	return decor(name, parent, L(h[1], 0, h[2], math.rad(h[3])), V(h[4] / size.X, floors / storeys, h[5] / size.Z), {
+		colors = {
+			Enduit = plaster,
+			EnduitBas = plaster:Lerp(Color3.new(0.55, 0.5, 0.45), 0.18),
+			Toit = roof,
+			Faitage = roof:Lerp(Color3.new(0, 0, 0), 0.25),
+			Bois = TIMBER[h[10] + 1],
+			Volet = SHUTTER[(h[8] + h[9] + h[10]) % #SHUTTER + 1],
+		},
+		skip = { Cheminee = h[11] ~= 1, Lucarne = h[12] ~= 1 },
+	})
+end
+
 local function simpleHouse(parent: Instance, h: { number })
+	if houseMesh(parent, h) then
+		return
+	end
 	local x, z, yaw, w, d, floors = h[1], h[2], math.rad(h[3]), h[4], h[5], h[6]
 	local base = L(x, 0, z, yaw)
 	local height = floors * STOREY
@@ -180,6 +256,9 @@ local function simpleHouse(parent: Instance, h: { number })
 end
 
 local function detailedHouse(parent: Instance, h: { number })
+	if houseMesh(parent, h) then
+		return
+	end
 	local x, z, yaw, w, d, floors = h[1], h[2], math.rad(h[3]), h[4], h[5], h[6]
 	local base = L(x, 0, z, yaw)
 	local plaster = PLASTER[h[8] + 1]
@@ -275,6 +354,9 @@ end
 
 local function cannon(parent: Instance, base: CFrame)
 	-- `base` : sur le chemin de ronde, -Z local vers l'extérieur.
+	if decor("Canon", parent, base) then
+		return
+	end
 	part(parent, "Affût", base * F(0, 1.4, 0), V(3.4, 1.6, 6), DARK_WOOD, Enum.Material.Wood)
 	cylinder(
 		parent,
@@ -290,32 +372,59 @@ local function cannon(parent: Instance, base: CFrame)
 end
 
 -- Tronçon de muraille : repère `base` au pied, au centre, X le long du mur, -Z vers l'extérieur.
+-- Avec les modèles Blender, le tronçon (ou la porte, si `bottom`) est un mesh et les blocs de
+-- collision restent, invisibles ; les décors purs (bandeaux, pilastres, rails) ne sont plus posés.
 local function wallSlab(parent: Instance, base: CFrame, length: number, opts: { [string]: any })
 	local bottom: number = opts.bottom or 0
 	local h = H - bottom
+	local meshName = if bottom > 0
+		then "Porte_Arche"
+		elseif opts.buttress then "Rempart_Contrefort"
+		else "Rempart_Troncon"
+	local size = meshSize(meshName)
+	local meshed = size ~= nil
+		and decor(
+			meshName,
+			parent,
+			base * F(0, bottom, 0),
+			V(length / size.X, h / size.Y, T / size.Z),
+			{ collide = false }
+		)
+	ghost = meshed
 	part(parent, "Muraille", base * F(0, bottom + h / 2, 0), V(length, h, T), WALL, Enum.Material.Concrete)
-	-- Bandeaux horizontaux (face extérieure et intérieure).
-	for _, y in { H * 0.34, H * 0.67 } do
-		if y > bottom + 1 then
+	if not meshed then
+		-- Bandeaux horizontaux (face extérieure et intérieure).
+		for _, y in { H * 0.34, H * 0.67 } do
+			if y > bottom + 1 then
+				part(
+					parent,
+					"Bandeau",
+					base * F(0, y, -T / 2 - 0.4),
+					V(length, 2.4, 0.8),
+					WALL_DARK,
+					Enum.Material.Concrete
+				)
+			end
+		end
+		if H * 0.5 > bottom + 1 then
 			part(
 				parent,
 				"Bandeau",
-				base * F(0, y, -T / 2 - 0.4),
-				V(length, 2.4, 0.8),
+				base * F(0, H * 0.5, T / 2 + 0.3),
+				V(length, 2, 0.6),
 				WALL_DARK,
 				Enum.Material.Concrete
 			)
 		end
 	end
-	if H * 0.5 > bottom + 1 then
-		part(parent, "Bandeau", base * F(0, H * 0.5, T / 2 + 0.3), V(length, 2, 0.6), WALL_DARK, Enum.Material.Concrete)
-	end
 	-- Chemin de ronde : dalles sombres, parapets, rails des canons.
 	part(parent, "Chemin de ronde", base * F(0, H + 0.2, 0), V(length, 0.4, T + 1), WALL_TOP, Enum.Material.Slate)
 	part(parent, "Parapet", base * F(0, H + 1.6, -T / 2 - 0.2), V(length, 3.2, 1.4), WALL, Enum.Material.Concrete)
 	part(parent, "Parapet", base * F(0, H + 1, T / 2 + 0.2), V(length, 2, 1), WALL, Enum.Material.Concrete)
-	for _, offset in { -3.2, 3.2 } do
-		part(parent, "Rail", base * F(0, H + 0.6, offset), V(length, 0.5, 0.5), RAIL, Enum.Material.Metal)
+	if not meshed then
+		for _, offset in { -3.2, 3.2 } do
+			part(parent, "Rail", base * F(0, H + 0.6, offset), V(length, 0.5, 0.5), RAIL, Enum.Material.Metal)
+		end
 	end
 	if opts.buttress then
 		-- Contrefort sur la face extérieure (à une extrémité du tronçon), en deux gradins.
@@ -337,7 +446,7 @@ local function wallSlab(parent: Instance, base: CFrame, length: number, opts: { 
 			Enum.Material.Concrete
 		)
 	end
-	if opts.pilaster then
+	if opts.pilaster and not meshed then
 		part(
 			parent,
 			"Pilastre",
@@ -347,6 +456,7 @@ local function wallSlab(parent: Instance, base: CFrame, length: number, opts: { 
 			Enum.Material.Concrete
 		)
 	end
+	ghost = false
 	if opts.cannon then
 		cannon(parent, base * F(0, H + 0.4, -3))
 	end
@@ -394,16 +504,31 @@ local function buildMainWall(parent: Instance)
 			local center = sign * (z + length / 2)
 			local base = L(x, 0, center, -math.pi / 2) -- -Z local = vers l'est (le district)
 			local inDistrict = math.abs(center) < 520
-			part(m, "Muraille", base * F(0, H / 2, 0), V(length, H, depth), WALL, Enum.Material.Concrete)
-			for _, y in { H * 0.34, H * 0.67 } do
-				part(
+			local buttress = i % 2 == 0 and z > gateHalf + 4
+			-- Modèle Blender retourné : sa face extérieure (talus, créneaux) regarde l'ouest, hors les murs.
+			local meshName = if buttress then "Rempart_Contrefort" else "Rempart_Troncon"
+			local size = meshSize(meshName)
+			local meshed = size ~= nil
+				and decor(
+					meshName,
 					m,
-					"Bandeau",
-					base * F(0, y, -depth / 2 - 0.4),
-					V(length, 2.4, 0.8),
-					WALL_DARK,
-					Enum.Material.Concrete
+					base * CFrame.Angles(0, math.pi, 0),
+					V(length / size.X, H / size.Y, depth / size.Z),
+					{ collide = false }
 				)
+			ghost = meshed
+			part(m, "Muraille", base * F(0, H / 2, 0), V(length, H, depth), WALL, Enum.Material.Concrete)
+			if not meshed then
+				for _, y in { H * 0.34, H * 0.67 } do
+					part(
+						m,
+						"Bandeau",
+						base * F(0, y, -depth / 2 - 0.4),
+						V(length, 2.4, 0.8),
+						WALL_DARK,
+						Enum.Material.Concrete
+					)
+				end
 			end
 			part(
 				m,
@@ -414,19 +539,22 @@ local function buildMainWall(parent: Instance)
 				Enum.Material.Slate
 			)
 			part(m, "Parapet", base * F(0, H + 1.4, depth / 2 + 0.2), V(length, 2.8, 1.2), WALL, Enum.Material.Concrete)
-			for _, offset in { -6, 0.4 } do
-				part(m, "Rail", base * F(0, H + 0.6, offset), V(length, 0.5, 0.5), RAIL, Enum.Material.Metal)
+			if not meshed then
+				for _, offset in { -6, 0.4 } do
+					part(m, "Rail", base * F(0, H + 0.6, offset), V(length, 0.5, 0.5), RAIL, Enum.Material.Metal)
+				end
+				if buttress then
+					part(
+						m,
+						"Contrefort",
+						base * F(-length / 2, (H - 8) / 2, -depth / 2 - 4),
+						V(10, H - 8, 8),
+						WALL_DARK,
+						Enum.Material.Concrete
+					)
+				end
 			end
-			if i % 2 == 0 and z > gateHalf + 4 then
-				part(
-					m,
-					"Contrefort",
-					base * F(-length / 2, (H - 8) / 2, -depth / 2 - 4),
-					V(10, H - 8, 8),
-					WALL_DARK,
-					Enum.Material.Concrete
-				)
-			end
+			ghost = false
 			-- Canons tournés vers l'extérieur, hors du district (le rempart au-dessus de lui reste dégagé).
 			if not inDistrict and i % 2 == 1 then
 				cannon(m, base * F(0, H + 0.4, 0))
@@ -435,7 +563,16 @@ local function buildMainWall(parent: Instance)
 			i += 1
 		end
 	end
-	-- Linteau au-dessus de la porte intérieure.
+	-- Linteau au-dessus de la porte intérieure (blason tourné vers le district).
+	local lintel = meshSize("Porte_Arche")
+	ghost = lintel ~= nil
+		and decor(
+			"Porte_Arche",
+			m,
+			L(x, GATE_H + 1, 0, -math.pi / 2),
+			V((GATE_W + 6) / lintel.X, (H - GATE_H - 1) / lintel.Y, depth / lintel.Z),
+			{ collide = false }
+		)
 	part(
 		m,
 		"Muraille",
@@ -445,6 +582,7 @@ local function buildMainWall(parent: Instance)
 		Enum.Material.Concrete
 	)
 	part(m, "Chemin de ronde", L(x, H + 0.2, 0), V(depth + 1, 0.4, GATE_W + 6), WALL_TOP, Enum.Material.Slate)
+	ghost = false
 	return m
 end
 
@@ -454,6 +592,7 @@ local function buildWatchtower(parent: Instance)
 	local spot = Data.WATCHTOWER
 	local top = spot.Y
 	local base = L(spot.X + 3, 0, spot.Z, -math.pi / 2)
+	ghost = decor("TourDeGuet", m, base, nil, { collide = false })
 	part(m, "Bastion", base * F(0, (H + top) / 2, 0), V(24, top - H + 0.4, 24), WALL_DARK, Enum.Material.Concrete)
 	part(m, "Plancher", base * F(0, top + 0.1, 0), V(23, 0.4, 23), DARK_WOOD, Enum.Material.WoodPlanks)
 	for _, c in { { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, 1 } } do
@@ -469,6 +608,7 @@ local function buildWatchtower(parent: Instance)
 		Color3.fromRGB(150, 120, 60),
 		Enum.Material.Metal
 	)
+	ghost = false
 end
 
 -- Le beffroi de la grand-place.
@@ -477,6 +617,7 @@ local function buildBelfry(parent: Instance)
 	local spot: Vector3 = G.belfry
 	local base = L(spot.X, 0, spot.Z, 0)
 	local stone = Color3.fromRGB(214, 206, 188)
+	ghost = decor("Beffroi", m, base, nil, { collide = false })
 	part(m, "Soubassement", base * F(0, 6, 0), V(28, 12, 28), WALL_DARK, Enum.Material.Cobblestone)
 	part(m, "Tour", base * F(0, 60, 0), V(22, 100, 22), stone, Enum.Material.Limestone)
 	for i = 1, 4 do
@@ -504,6 +645,7 @@ local function buildBelfry(parent: Instance)
 		y += h
 	end
 	part(m, "Girouette", base * F(0, y + 3, 0), V(0.5, 6, 0.5), IRON, Enum.Material.Metal)
+	ghost = false
 end
 
 -- Sol, canal, ponts, places -----------------------------------------------------------------
@@ -586,6 +728,10 @@ local function buildCanal(parent: Instance)
 		local wide = b == 0
 		local half = if wide then 28 else 7
 		local deck = L(cx, 0, b)
+		local meshName = if wide then "Pont_Large" else "Pont_Petit"
+		local size = meshSize(meshName)
+		ghost = size ~= nil
+			and decor(meshName, m, deck, V((x1 - x0 + 12) / size.X, 1, half * 2 / size.Z), { collide = false })
 		part(
 			m,
 			"Pont",
@@ -614,6 +760,7 @@ local function buildCanal(parent: Instance)
 				Enum.Material.Cobblestone
 			)
 		end
+		ghost = false
 	end
 end
 
@@ -627,6 +774,10 @@ local function buildMarket(parent: Instance)
 	}
 	for i = 0, 5 do
 		local base = L(30 + i * 24, 0, 92, 0)
+		local goods = Color3.fromRGB(200 + (i * 37) % 40, 90 + (i * 53) % 110, 40 + (i * 29) % 30)
+		if decor("Etal", m, base, nil, { colors = { Toile = canvas[i % #canvas + 1], Fruits = goods } }) then
+			continue
+		end
 		part(m, "Étal", base * F(0, 1.8, 0), V(8, 3.6, 4), DARK_WOOD, Enum.Material.WoodPlanks)
 		for _, sx in { -1, 1 } do
 			part(m, "Montant", base * F(sx * 3.8, 3.5, 2), V(0.4, 7, 0.4), DARK_WOOD, Enum.Material.Wood)
@@ -642,6 +793,9 @@ local function buildMarket(parent: Instance)
 	end
 	-- Fontaine de la grand-place.
 	local f = L(-80, 0, 70, 0)
+	if decor("Fontaine", m, f) then
+		return
+	end
 	cylinder(
 		m,
 		"Bassin",
@@ -692,23 +846,20 @@ local function buildCountryside(parent: Instance)
 		local x, z = CX + math.cos(a) * r, math.sin(a) * r
 		if x > MAIN_BACK + 40 and not (x > 480 and math.abs(z) < 80) then
 			local farm = model("Ferme", m)
-			simpleHouse(
-				farm,
-				{
-					x,
-					z,
-					math.deg(-a) + rng:NextNumber(-20, 20),
-					18,
-					14,
-					2,
-					0,
-					rng:NextInteger(0, 5),
-					rng:NextInteger(0, 5),
-					0,
-					1,
-					0,
-				}
-			)
+			simpleHouse(farm, {
+				x,
+				z,
+				math.deg(-a) + rng:NextNumber(-20, 20),
+				18,
+				14,
+				2,
+				0,
+				rng:NextInteger(0, 5),
+				rng:NextInteger(0, 5),
+				0,
+				1,
+				0,
+			})
 			simpleHouse(farm, { x + 22, z + 10, math.deg(-a) + 90, 22, 12, 1, 0, 4, 4, 0, 0, 0 })
 		end
 	end
@@ -718,15 +869,27 @@ local function buildCountryside(parent: Instance)
 		local x, z = CX + math.cos(a) * r, math.sin(a) * r
 		if x > MAIN_BACK + 30 and math.abs(z) < 1300 and x < 1300 and not (x > 480 and math.abs(z) < 50) then
 			local size = rng:NextNumber(10, 18)
+			local leaf = Color3.fromRGB(70 + rng:NextInteger(0, 30), 100 + rng:NextInteger(0, 30), 56)
+			local conifer = (math.floor(x) + math.floor(z)) % 3 == 0
+			local treeName = if conifer then "Arbre_Sapin" else "Arbre_Feuillu"
+			local treeSize = meshSize(treeName)
+			if treeSize then
+				local k = size * 1.25 / treeSize.Y
+				if
+					decor(
+						treeName,
+						m,
+						L(x, 0, z, x * 0.37),
+						V(k, k, k),
+						{ colors = if conifer then nil else { Feuillage = leaf } }
+					)
+				then
+					continue
+				end
+			end
 			part(m, "Tronc", L(x, size * 0.35, z), V(1.6, size * 0.7, 1.6), DARK_WOOD, Enum.Material.Wood)
-			local crown = part(
-				m,
-				"Feuillage",
-				L(x, size * 0.85, z),
-				V(size, size * 0.8, size),
-				Color3.fromRGB(70 + rng:NextInteger(0, 30), 100 + rng:NextInteger(0, 30), 56),
-				Enum.Material.LeafyGrass
-			)
+			local crown =
+				part(m, "Feuillage", L(x, size * 0.85, z), V(size, size * 0.8, size), leaf, Enum.Material.LeafyGrass)
 			crown.Shape = Enum.PartType.Ball
 		end
 	end
@@ -739,6 +902,9 @@ function District.build(sectorOrigin: CFrame): Model
 	origin = sectorOrigin
 	created = 0
 	rng = Random.new(812)
+	ghost = false
+	Decor.reset()
+	useMeshes = Decor.available()
 	local root = Instance.new("Model")
 	root.Name = "District de Hautepierre"
 	buildGround(root)
@@ -767,6 +933,11 @@ function District.build(sectorOrigin: CFrame): Model
 		end
 	end
 	root:SetAttribute("Parts", created)
+	if useMeshes then
+		local report = Decor.report()
+		root:SetAttribute("Decor", report)
+		print(`[Mission01] district de Hautepierre, modèles Blender : {report}`)
+	end
 	return root
 end
 

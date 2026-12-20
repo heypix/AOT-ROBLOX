@@ -11,6 +11,11 @@ Bloquant / question pour les autres : ...
 
 ---
 
+## 2026-12-20 · claude-merlin · T029 carte de la mission 01 en modèles Blender
+Fait : 18 modèles faits dans Blender par script (`tools/decor/build_decor.py`) : 6 maisons à colombages (2 à 4 étages, étroite ou large, cheminée et lucarne en option), muraille simple et à contrefort, porte à blason, canon, beffroi, tour de guet, deux ponts, deux arbres, étal, fontaine. FBX, .blend et aperçus dans `assets/models/hautepierre/` (LFS). `Mission01Decor` pose et étire les MeshParts d'après `Mission01DecorManifest` (généré) ; `Mission01District` les utilise partout et garde les blocs (invisibles) des murailles, tour, beffroi et ponts pour les collisions. Sans le dossier `ServerStorage/DecorHautepierre`, la carte reste en blocs comme avant.
+Reste : import des 18 FBX dans Studio par Merlin (guide `tools/decor/LISEZMOI.md`), puis premier essai en jeu (non testé dans Studio, à la demande de Merlin).
+Bloquant / question pour les autres : rien.
+
 ## 2026-12-20 · claude-merlin · T029 mission 01 « Le jour où tout bascule »
 Fait : avant toute modification, copie du lieu (`sauvegarde-avant-mission01.rbxl`, hors dépôt) et import dans le dépôt des scripts modifiés directement dans Studio (commit 069568e, `studio-backup/2026-12-20/` pour les scripts hors Rojo).
 Scénario en 7 phases (`src/server/Scenarios/`, `Mission01Data`, client `Mission01Controller` + modules UI/Audio/Ambient). MissionService accepte des modules de scénario ; TitanService gagne apparition ciblée, titans pilotés, points faibles, appâts (civils, convoi) ; CombatService signale les coups (précision).
