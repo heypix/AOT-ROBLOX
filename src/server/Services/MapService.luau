@@ -17,7 +17,10 @@ local SEED = 1845
 
 local MapService = {}
 
+local MISSION_START_NAME = "MissionStart"
+
 local titanSpawns: { Vector3 } = {}
+local missionStart = CFrame.new(0, 3, 0)
 
 local function makePart(props: { [string]: any }, parent: Instance): Part
 	local part = Instance.new("Part")
@@ -106,14 +109,14 @@ local function build(): Folder
 		end
 	end
 
-	local spawn = Instance.new("SpawnLocation")
-	spawn.Name = "PlayerSpawn"
-	spawn.Anchored = true
-	spawn.Size = Vector3.new(12, 1, 12)
-	spawn.Position = Vector3.new(0, 0.5, 0)
-	spawn.Neutral = true
-	spawn.Duration = 0
-	spawn.Parent = map
+	-- T028 : on n'apparaît plus ici mais au QG. Cette dalle marque l'arrivée des expéditions.
+	makePart({
+		Name = MISSION_START_NAME,
+		Size = Vector3.new(16, 1, 16),
+		CFrame = CFrame.lookAt(Vector3.new(0, 0.5, 0), Vector3.new(0, 0.5, -1)),
+		Color = Color3.fromRGB(201, 165, 96),
+		Material = Enum.Material.Slate,
+	}, map)
 
 	local supplies = Instance.new("Folder")
 	supplies.Name = "Supplies"
@@ -146,12 +149,26 @@ function MapService.Init(_self: any)
 				end
 			end
 		end
-	else
-		build()
+	end
+	local map = existing or build()
+	-- On apparaît au QG : les SpawnLocation de la carte de mission sont désactivées.
+	for _, descendant in map:GetDescendants() do
+		if descendant:IsA("SpawnLocation") then
+			descendant.Enabled = false
+		end
+	end
+	local startPart = map:FindFirstChild(MISSION_START_NAME, true) or map:FindFirstChildWhichIsA("SpawnLocation", true)
+	if startPart and startPart:IsA("BasePart") then
+		missionStart = startPart.CFrame * CFrame.new(0, startPart.Size.Y / 2 + 3, 0)
 	end
 	if #titanSpawns == 0 then
 		table.insert(titanSpawns, Vector3.new(200, 0, 200))
 	end
+end
+
+-- Point d'arrivée des joueurs en mission (au-dessus de la dalle MissionStart).
+function MapService.getMissionStart(): CFrame
+	return missionStart
 end
 
 function MapService.getTitanSpawns(): { Vector3 }

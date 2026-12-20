@@ -13,6 +13,8 @@ local EVENT_NAMES = {
 	"RequestSlash", -- client -> serveur : (titan)
 	"SlashResult", -- serveur -> client : (damage, killed)
 	"SquadOrder", -- client -> serveur : (order, titan?)
+	"MissionRequest", -- client -> serveur : (action, missionId?)
+	"MissionEvent", -- serveur -> client : (kind, payload)
 }
 
 local folder: Folder

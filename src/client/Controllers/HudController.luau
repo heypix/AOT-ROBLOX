@@ -96,6 +96,10 @@ local blades: { Gauge } = {}
 local bladesLabel: TextLabel
 local slots: { Slot } = {}
 local killsLabel: TextLabel
+local objectiveLabel: TextLabel
+local objectiveTitle = OBJECTIVE_TEXT
+local objectiveDetail: string? = nil -- texte posé par MissionController (remplace le compteur de kills)
+local hudGui: ScreenGui? = nil
 local squadLabel: TextLabel
 local scales: { UIScale } = {}
 
@@ -407,7 +411,8 @@ local function buildObjective(gui: ScreenGui)
 	local mark = makeText(root, "!", 22)
 	mark.Position = UDim2.fromOffset(22, 22)
 
-	local title = makeText(root, OBJECTIVE_TEXT, 26)
+	local title = makeText(root, objectiveTitle, 26)
+	objectiveLabel = title
 	title.AnchorPoint = Vector2.new(0, 0.5)
 	title.Position = UDim2.fromOffset(50, 20)
 	title.Size = UDim2.fromOffset(360, 30)
@@ -429,7 +434,24 @@ local function buildObjective(gui: ScreenGui)
 end
 
 local function renderKills()
-	killsLabel.Text = `Titans abattus : {numberAttribute(player, Tags.ATTR_KILLS)}`
+	killsLabel.Text = objectiveDetail or `Titans abattus : {numberAttribute(player, Tags.ATTR_KILLS)}`
+end
+
+-- Objectif affiché en haut à gauche (T028 : posé par MissionController).
+function HudController.setObjective(title: string, detail: string?)
+	objectiveTitle = title
+	objectiveDetail = detail
+	if objectiveLabel then
+		objectiveLabel.Text = title
+		renderKills()
+	end
+end
+
+-- Cache le HUD de combat (cinématiques, écrans du QG).
+function HudController.setVisible(visible: boolean)
+	if hudGui then
+		hudGui.Enabled = visible
+	end
 end
 
 local function renderSquad()
@@ -529,6 +551,7 @@ end
 function HudController.Start(_self: any)
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "Hud"
+	hudGui = gui
 	gui.ResetOnSpawn = false
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	buildObjective(gui)

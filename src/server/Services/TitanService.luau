@@ -2,6 +2,7 @@
 -- T004 : titans de base. Modèles faits de parts (pas d'asset), déplacés par le serveur.
 -- Ils marchent vers la cible la plus proche (joueur ou membre d'escouade) et l'attrapent.
 -- Seul un coup à la nuque (part "Nape") les tue.
+-- T028 : plus d'apparition automatique. MissionService lance une vague (startWave) et écoute Killed.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -31,6 +32,13 @@ type Titan = {
 	napeHealth: number,
 	napeMaxHealth: number,
 	walkPhase: number,
+	strength: number, -- multiplicateur de la mission (vie de la nuque, dégâts)
+}
+
+type Wave = {
+	remaining: number, -- titans encore à faire apparaître
+	maxAlive: number,
+	strength: number,
 }
 
 local BASE_HEIGHT = 20
@@ -59,6 +67,11 @@ local titans: { [Model]: Titan } = {}
 local titanFolder: Folder
 local rng = Random.new()
 local aliveCount = 0
+local wave: Wave? = nil
+
+-- Signal (model) : un titan vient de mourir. Écouté par MissionService.
+local killedEvent = Instance.new("BindableEvent")
+TitanService.Killed = killedEvent.Event
 
 local function makeBodyPart(name: string, size: Vector3, color: Color3, parent: Instance): Part
 	local part = Instance.new("Part")
@@ -103,7 +116,7 @@ local function pivotFor(titan: Titan, tilt: number): CFrame
 		* CFrame.Angles(tilt, 0, 0)
 end
 
-local function spawnTitan(position: Vector3)
+local function spawnTitan(position: Vector3, strength: number)
 	local height = rng:NextNumber(Config.TITAN_MIN_HEIGHT, Config.TITAN_MAX_HEIGHT)
 	local scale = height / BASE_HEIGHT
 	local skin = SKIN_TONES[rng:NextInteger(1, #SKIN_TONES)]
@@ -127,7 +140,7 @@ local function spawnTitan(position: Vector3)
 	root.CFrame = CFrame.new()
 	model.WorldPivot = CFrame.new()
 
-	local napeMaxHealth = Config.TITAN_NAPE_HEALTH * Config.DIFFICULTY_TITAN_STRENGTH * (0.75 + scale * 0.25)
+	local napeMaxHealth = Config.TITAN_NAPE_HEALTH * Config.DIFFICULTY_TITAN_STRENGTH * strength * (0.75 + scale * 0.25)
 	model:SetAttribute(Tags.ATTR_NAPE_HEALTH, napeMaxHealth)
 	model:SetAttribute(Tags.ATTR_NAPE_MAX_HEALTH, napeMaxHealth)
 	model:SetAttribute(Tags.ATTR_ALIVE, true)
@@ -148,6 +161,7 @@ local function spawnTitan(position: Vector3)
 		napeHealth = napeMaxHealth,
 		napeMaxHealth = napeMaxHealth,
 		walkPhase = 0,
+		strength = strength,
 	}
 	model:PivotTo(pivotFor(titan, 0))
 	CollectionService:AddTag(model, Tags.TITAN)
@@ -256,7 +270,7 @@ local function updateTitan(titan: Titan, dt: number)
 			if target and isInGrabRange(titan, target, 1.2) then
 				local humanoid = targetHumanoid(target)
 				if humanoid then
-					humanoid:TakeDamage(Config.TITAN_GRAB_DAMAGE * Config.DIFFICULTY_TITAN_STRENGTH)
+					humanoid:TakeDamage(Config.TITAN_GRAB_DAMAGE * Config.DIFFICULTY_TITAN_STRENGTH * titan.strength)
 				end
 			end
 			setState(titan, "Recover")
@@ -275,12 +289,15 @@ local function kill(titan: Titan)
 	titan.nape.Material = Enum.Material.SmoothPlastic
 	aliveCount -= 1
 	task.delay(Config.TITAN_CORPSE_TIME, function()
-		titans[titan.model] = nil
+		if titans[titan.model] == titan then
+			titans[titan.model] = nil
+		end
 		titan.model:Destroy()
 	end)
 	task.delay(Config.TITAN_RESPAWN_DELAY, function()
 		TitanService.fillWave()
 	end)
+	killedEvent:Fire(titan.model)
 end
 
 -- API pour les autres services ------------------------------------------------
@@ -327,11 +344,39 @@ function TitanService.findNearest(position: Vector3, radius: number): Model?
 	return best
 end
 
+-- Complète la vague en cours jusqu'à maxAlive titans vivants.
 function TitanService.fillWave()
-	local spawns = MapService.getTitanSpawns()
-	while aliveCount < Config.TITAN_MAX_ALIVE do
-		spawnTitan(spawns[rng:NextInteger(1, #spawns)])
+	local current = wave
+	if not current then
+		return
 	end
+	local spawns = MapService.getTitanSpawns()
+	while aliveCount < current.maxAlive and current.remaining > 0 do
+		current.remaining -= 1
+		spawnTitan(spawns[rng:NextInteger(1, #spawns)], current.strength)
+	end
+end
+
+-- Lance une vague : total titans au plus, maxAlive en même temps. Efface les titans d'avant.
+function TitanService.startWave(total: number, maxAlive: number, strength: number)
+	TitanService.clear()
+	wave = { remaining = total, maxAlive = maxAlive, strength = strength }
+	TitanService.fillWave()
+end
+
+-- Arrête les apparitions (les titans présents restent).
+function TitanService.stopWave()
+	wave = nil
+end
+
+-- Arrête la vague et supprime tous les titans.
+function TitanService.clear()
+	wave = nil
+	for model in titans do
+		model:Destroy()
+	end
+	table.clear(titans)
+	aliveCount = 0
 end
 
 function TitanService.Init(_self: any)
@@ -341,7 +386,6 @@ function TitanService.Init(_self: any)
 end
 
 function TitanService.Start(_self: any)
-	TitanService.fillWave()
 	RunService.Heartbeat:Connect(function(dt: number)
 		for _, titan in titans do
 			updateTitan(titan, dt)

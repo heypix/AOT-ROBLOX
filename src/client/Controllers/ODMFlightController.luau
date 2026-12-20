@@ -192,7 +192,9 @@ local function updateLocal(dt: number)
 	end
 	local bonus = math.clamp((speed - Config.ODM_FOV_SPEED_START) / 100, 0, 1) * Config.ODM_FOV_MAX_BONUS
 	local fov = Config.ODM_FOV_BASE + bonus
-	camera.FieldOfView += (fov - camera.FieldOfView) * math.clamp(FOV_BLEND_SPEED * dt, 0, 1)
+	if camera.CameraType ~= Enum.CameraType.Scriptable then -- cinématique en cours (T028) : on ne touche pas au champ
+		camera.FieldOfView += (fov - camera.FieldOfView) * math.clamp(FOV_BLEND_SPEED * dt, 0, 1)
+	end
 	local boosting = rig.character:GetAttribute(Tags.ATTR_ODM_BOOSTING) == true
 	ODMFeedback.update(dt, rig.humanoid, if flying then speed else 0, boosting, camera.ViewportSize)
 

@@ -51,7 +51,6 @@ local Config = {
 	-- Titans (T004)
 	TITAN_NAPE_DAMAGE_MULTIPLIER = 1,
 	TITAN_NAPE_HEALTH = 100,
-	TITAN_MAX_ALIVE = 4,
 	TITAN_RESPAWN_DELAY = 6,
 	TITAN_MIN_HEIGHT = 18,
 	TITAN_MAX_HEIGHT = 34,
@@ -82,6 +81,15 @@ local Config = {
 	SQUAD_RESPAWN_TIME = 20, -- membre « blessé » : revient après ce délai (prototype)
 	SQUAD_THINK_INTERVAL = 0.25,
 	SQUAD_ORDER_RATE_PER_SECOND = 4,
+
+	-- Missions et QG (T028)
+	QG_ORIGIN = Vector3.new(0, 0, 2000), -- QG loin de la carte des missions : les titans n'y vont pas
+	MISSION_BOARD_RANGE = 22, -- distance max joueur -> zone du tableau pour lancer ou rejoindre
+	MISSION_PROMPT_KEY = Enum.KeyCode.F, -- Q et E servent déjà aux grappins
+	MISSION_BRIEFING_TIME = 6, -- secondes entre « Partir » et le départ (les autres peuvent rejoindre)
+	MISSION_TRAVEL_FADE = 0.8, -- fondu au noir avant la téléportation
+	MISSION_RESULT_TIME = 8, -- durée de l'écran de résultat avant le retour au QG
+	MISSION_REQUEST_RATE_PER_SECOND = 2,
 }
 
 return table.freeze(Config)
