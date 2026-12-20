@@ -23,6 +23,12 @@ local Config = {
 	ODM_FOV_BASE = 70,
 	ODM_FOV_MAX_BONUS = 22, -- champ de vision en plus à grande vitesse
 	ODM_FOV_SPEED_START = 40, -- vitesse à partir de laquelle le champ s'élargit
+	ODM_SPEED_LINES_START = 70, -- vitesse à partir de laquelle les lignes de vitesse apparaissent
+	-- Sons : sons intégrés à Roblox en attendant de vrais sons (remplacer par des rbxassetid://).
+	ODM_SOUND_FIRE = "rbxasset://sounds/action_jump.mp3",
+	ODM_SOUND_IMPACT = "rbxasset://sounds/action_jump_land.mp3",
+	ODM_SOUND_WIND = "rbxasset://sounds/action_falling.ogg",
+	ODM_SOUND_GAS = "rbxasset://sounds/action_falling.ogg",
 	ODM_POSE_SPEED = 25, -- vitesse au-dessus de laquelle on prend la pose de vol
 
 	-- Gaz (T003)

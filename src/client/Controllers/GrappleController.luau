@@ -19,6 +19,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
 local GrappleMath = require(ReplicatedStorage.Shared.Modules.GrappleMath)
 local Tags = require(ReplicatedStorage.Shared.Modules.Tags)
+local ODMFeedback = require(script.Parent.Parent.Modules.ODMFeedback)
 
 type GrappleSide = Types.GrappleSide
 type HookState = "Flying" | "Attached" | "Retracting"
@@ -152,6 +153,7 @@ local function retract(side: GrappleSide)
 		return
 	end
 	hook.state = "Retracting"
+	ODMFeedback.play("Release", hook.projectile)
 	hook.elapsed = 0
 	hook.duration = Config.GRAPPLE_RETRACT_TIME
 	hook.retractFrom = hook.projectile.Position
@@ -254,6 +256,7 @@ local function fire(side: GrappleSide)
 		retractFrom = Vector3.zero,
 		length = 0,
 	}
+	ODMFeedback.play("Fire", root)
 	grappleFire:FireServer(side, part, result.Position)
 end
 
@@ -296,6 +299,8 @@ local function updateVisual(side: GrappleSide, hook: LocalHook, root: BasePart, 
 		if alpha >= 1 then
 			hook.state = "Attached"
 			hook.length = (target - root.Position).Magnitude
+			ODMFeedback.play("Impact", hook.projectile)
+			ODMFeedback.shake(0.35)
 			hook.rope.CurveSize0 = 0
 			hook.rope.CurveSize1 = 0
 		end
