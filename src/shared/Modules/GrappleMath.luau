@@ -20,38 +20,31 @@ function GrappleMath.isFiniteVector(v: Vector3): boolean
 	return finite(v.X) and finite(v.Y) and finite(v.Z)
 end
 
--- Contrainte du câble (balancier). Le câble ne tire pas : il empêche de s'éloigner
--- de `anchor` au-delà de `length`. Si on est plus loin (le câble s'enroule), la vitesse
--- vers l'ancre est relevée à au moins `(distance - length) * stiffness`.
--- La vitesse perpendiculaire au câble est conservée : c'est elle qui fait tourner autour du point.
-function GrappleMath.ropeConstraint(
+-- Nouvelle vitesse du joueur tiré vers `anchor`.
+-- On garde l'élan perpendiculaire au câble (balancier) et on oriente
+-- progressivement la vitesse vers l'ancre jusqu'à `pullSpeed`.
+function GrappleMath.pullVelocity(
 	position: Vector3,
 	velocity: Vector3,
 	anchor: Vector3,
-	length: number,
-	stiffness: number
+	pullSpeed: number,
+	steer: number,
+	dt: number
 ): Vector3
 	local toAnchor = anchor - position
 	local distance = toAnchor.Magnitude
-	if distance < 1e-3 or distance <= length then
+	if distance < 1e-3 then
 		return velocity
 	end
 	local direction = toAnchor / distance
-	local inward = velocity:Dot(direction)
-	local wanted = (distance - length) * stiffness
-	if inward >= wanted then
-		return velocity
-	end
-	return velocity + direction * (wanted - inward)
-end
-
--- Limite la norme d'un vecteur.
-function GrappleMath.clampMagnitude(v: Vector3, maxMagnitude: number): Vector3
-	local magnitude = v.Magnitude
-	if magnitude > maxMagnitude then
-		return v * (maxMagnitude / magnitude)
-	end
-	return v
+	local alongSpeed = velocity:Dot(direction)
+	local tangential = velocity - direction * alongSpeed
+	local targetAlong = math.max(alongSpeed, pullSpeed)
+	local alpha = math.clamp(steer * dt, 0, 1)
+	local newAlong = alongSpeed + (targetAlong - alongSpeed) * alpha
+	-- Le balancier perd un peu d'élan latéral pour rester contrôlable.
+	local newTangential = tangential * (1 - alpha * 0.5)
+	return direction * newAlong + newTangential
 end
 
 return GrappleMath

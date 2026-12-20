@@ -18,7 +18,6 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Tags = require(ReplicatedStorage.Shared.Modules.Tags)
 local GrappleController = require(script.Parent.GrappleController)
-local ODMFeedback = require(script.Parent.Parent.Modules.ODMFeedback)
 
 type Rig = {
 	character: Model,
@@ -109,9 +108,6 @@ local function track(character: Model)
 		weight = 0,
 		smoke = nil,
 	}
-	if Players:GetPlayerFromCharacter(character) == player then
-		ODMFeedback.attachCharacter(root)
-	end
 	character.Destroying:Connect(function()
 		rigs[character] = nil
 	end)
@@ -192,8 +188,6 @@ local function updateLocal(dt: number)
 	local bonus = math.clamp((speed - Config.ODM_FOV_SPEED_START) / 100, 0, 1) * Config.ODM_FOV_MAX_BONUS
 	local fov = Config.ODM_FOV_BASE + bonus
 	camera.FieldOfView += (fov - camera.FieldOfView) * math.clamp(FOV_BLEND_SPEED * dt, 0, 1)
-	local boosting = rig.character:GetAttribute(Tags.ATTR_ODM_BOOSTING) == true
-	ODMFeedback.update(dt, rig.humanoid, if flying then speed else 0, boosting, camera.ViewportSize)
 
 	-- Viseur
 	local mouse = UserInputService:GetMouseLocation()
@@ -252,7 +246,6 @@ end
 
 function ODMFlightController.Start(_self: any)
 	buildReticle()
-	ODMFeedback.build(player:WaitForChild("PlayerGui"))
 	Players.PlayerAdded:Connect(bindPlayer)
 	for _, other in Players:GetPlayers() do
 		bindPlayer(other)

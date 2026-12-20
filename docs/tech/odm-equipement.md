@@ -35,13 +35,3 @@ Les pièces sont soudées aux membres (`WeldConstraint`), sans masse, sans colli
 `ODMGearService.equip(character: Model)` : équipe un personnage et le suit jusqu'à sa destruction.
 Le rappeler sur un personnage déjà suivi force un recalcul. Les joueurs sont équipés automatiquement ;
 `SquadService` l'appelle pour chaque PNJ.
-
-## Balancier et ressenti (client)
-- `GrappleController` : à l'impact, le câble prend la longueur crochet-joueur puis s'enroule
-  (`GRAPPLE_REEL_SPEED`, plus vite au boost). `GrappleMath.ropeConstraint` empêche seulement
-  de s'éloigner : la vitesse perpendiculaire est gardée, on tourne autour du point. Gravité allégée
-  (`GRAPPLE_GRAVITY_SCALE`), touches de déplacement = contrôle en l'air, boost = poussée vers la visée.
-  Vitesse limitée à `GRAPPLE_MAX_SWING_SPEED` ; le contrôle de vitesse serveur s'appuie dessus.
-- `src/client/Modules/ODMFeedback.luau` : sons (tir, impact, rembobinage, vent, gaz), secousse de
-  caméra (`Humanoid.CameraOffset`) et lignes de vitesse. Les sons sont des sons intégrés à Roblox
-  en attendant de vrais sons : remplacer les `ODM_SOUND_*` de `Config` par des `rbxassetid://`.
