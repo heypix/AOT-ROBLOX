@@ -43,12 +43,14 @@ local function nearestNapeInReach(root: BasePart): Model?
 	local bestDistance = Config.SLASH_RANGE
 	for _, titan in CollectionService:GetTagged(Tags.TITAN) do
 		if isAliveTitan(titan) then
-			local nape = titan:FindFirstChild("Nape")
-			if nape and nape:IsA("BasePart") then
-				local distance = (nape.Position - root.Position).Magnitude
-				if distance <= bestDistance then
-					best = titan :: Model
-					bestDistance = distance
+			for _, part in titan:GetChildren() do
+				-- La nuque, et les points faibles de certains titans (mission 01).
+				if part:IsA("BasePart") and (part.Name == "Nape" or (part.Name == "WeakPoint" and part.Transparency < 1)) then
+					local distance = (part.Position - root.Position).Magnitude
+					if distance <= bestDistance then
+						best = titan :: Model
+						bestDistance = distance
+					end
 				end
 			end
 		end

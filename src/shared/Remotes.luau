@@ -16,6 +16,8 @@ local EVENT_NAMES = {
 	"SquadOrder", -- client -> serveur : ("Follow") | ("Attack", titan?) | ("Move", position: Vector3) [clic molette]
 	"MissionRequest", -- client -> serveur : (action, missionId?)
 	"MissionEvent", -- serveur -> client : (kind, payload)
+	"ScenarioEvent", -- serveur -> client : (cue, data) mission scénarisée (cinématiques, objectifs, musique)
+	"ScenarioRequest", -- client -> serveur : (action, name) « CinematicDone » / « Skip »
 }
 
 local folder: Folder

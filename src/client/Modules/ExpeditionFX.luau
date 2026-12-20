@@ -122,6 +122,12 @@ function FX.status(s,mission,mine)
 		for _,a in Collection:GetTagged("FanionExpedition") do trackFlag(a) end
 		connection=Collection:GetInstanceAddedSignal("FanionExpedition"):Connect(trackFlag)
 	end
+	if mission.scenario then
+		-- Mission scénarisée : la boussole reste, les confirmations viennent du scénario.
+		progress.kills,progress.secured=s.kills,s.secured
+		fill.Size=UDim2.fromScale(0,1)
+		return
+	end
 	if s.kills>progress.kills then confirm("TITAN ABATTU   ·   "..s.kills.." / "..s.target)
 	elseif s.secured>progress.secured then confirm("OBJECTIF VALIDÉ   ·   "..s.secured.." / "..mission.taskCount) end
 	progress.kills,progress.secured=s.kills,s.secured

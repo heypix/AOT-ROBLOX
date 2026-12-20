@@ -22,6 +22,24 @@ local QGService = require(script.Parent.QGService)
 local SquadService = require(script.Parent.SquadService)
 local TitanService = require(script.Parent.TitanService)
 
+-- Missions scénarisées (claude, mission 01) : un module par scénario, chargé à la demande.
+-- Interface : begin(ctx), spawnFor(player) -> CFrame, onJoined(player), onDied(player),
+-- onTitanKilled(model), stop().
+type Scenario = {
+	begin: (ctx: any) -> (),
+	spawnFor: (player: Player) -> CFrame,
+	onJoined: (player: Player) -> (),
+	onDied: (player: Player) -> (),
+	onTitanKilled: (model: Model) -> (),
+	stop: () -> (),
+}
+local SCENARIOS: { [string]: ModuleScript? } = {
+	Mission01 = script.Parent.Parent:FindFirstChild("Scenarios")
+		and script.Parent.Parent.Scenarios:FindFirstChild("Mission01") :: ModuleScript?,
+}
+local scenario: Scenario? = nil
+local respawnConnections: { [Player]: RBXScriptConnection } = {}
+
 type MissionDefinition = Types.MissionDefinition
 type MissionPhase = Types.MissionPhase
 type MissionStatus = Types.MissionStatus
@@ -102,6 +120,11 @@ local function removeParticipant(player: Player)
 		player:SetAttribute("InExpedition", false)
 	end
 	stopWatchingDeath(player)
+	local respawn = respawnConnections[player]
+	if respawn then
+		respawn:Disconnect()
+		respawnConnections[player] = nil
+	end
 end
 
 -- Fondu au noir chez le client, puis téléportation (serveur) au milieu du fondu.
@@ -129,7 +152,13 @@ local function travel(player: Player, title: string, subtitle: string, destinati
 			player:RequestStreamAroundAsync(destination.Position, 2)
 		end)
 	end)
-	missionEvent:FireClient(player, "Travel", { title = title, subtitle = subtitle, landing = if leavingPhase == "Active" then destination.Position else nil })
+	local scripted = current ~= nil and (current :: MissionDefinition).scenario ~= nil and leavingPhase == "Active"
+	missionEvent:FireClient(player, "Travel", {
+		title = title,
+		subtitle = subtitle,
+		landing = if leavingPhase == "Active" and not scripted then destination.Position else nil,
+		scenario = if scripted then (current :: MissionDefinition).scenario else nil,
+	})
 	task.delay(Config.MISSION_TRAVEL_FADE, function()
 		if
 			runId ~= id
@@ -144,8 +173,20 @@ local function travel(player: Player, title: string, subtitle: string, destinati
 	end)
 end
 
+local function stopScenario()
+	local running = scenario
+	scenario = nil
+	if running then
+		local ok, err = pcall(running.stop)
+		if not ok then
+			warn(`[MissionService] arrêt du scénario : {err}`)
+		end
+	end
+end
+
 local function reset()
 	runId += 1
+	stopScenario()
 	for _, player in table.clone(participants) do
 		removeParticipant(player)
 	end
@@ -160,13 +201,16 @@ local function reset()
 	broadcast()
 end
 
-local function finish(success: boolean, reason: string)
+local function finish(success: boolean, reason: string, report: { [string]: any }?)
 	local mission = current
 	if phase ~= "Active" or not mission then
 		return
 	end
 	phase = "Ended"
 	endsAt = nil
+	if not report then
+		stopScenario()
+	end
 	TitanService.clear()
 	clearPosts()
 	local result: MissionResult = {
@@ -182,22 +226,44 @@ local function finish(success: boolean, reason: string)
 			then mission.rewardXp
 			else math.floor(mission.rewardXp * 0.5 * (kills + secured) / (mission.titanCount + mission.taskCount)),
 	}
+	-- Scénario : le module calcule le rang et les récompenses (bonus de précision, civils, etc.).
+	if report then
+		result.scenario = mission.scenario
+		result.report = report
+		if typeof(report.rewardCoins) == "number" then
+			result.rewardCoins = math.max(0, math.floor(report.rewardCoins))
+		end
+		if typeof(report.rewardXp) == "number" then
+			result.rewardXp = math.max(0, math.floor(report.rewardXp))
+		end
+		if typeof(report.kills) == "number" then
+			result.kills = report.kills
+			result.target = report.kills
+		end
+	end
 	for _, player in participants do
 		stopWatchingDeath(player)
 		player:SetAttribute("MissionCoins", (player:GetAttribute("MissionCoins") or 0) + result.rewardCoins)
 		player:SetAttribute("MissionXP", (player:GetAttribute("MissionXP") or 0) + result.rewardXp)
 		if success then
 			player:SetAttribute("MissionWins", (player:GetAttribute("MissionWins") or 0) + 1)
+			if report and typeof(report.unlock) == "string" then
+				player:SetAttribute("Unlocked_" .. report.unlock, true)
+			end
 		end
 		missionEvent:FireClient(player, "Result", result)
 	end
 	broadcast()
 
 	local id = runId
-	task.delay(Config.MISSION_RESULT_TIME, function()
+	local resultTime = if report and typeof(report.resultTime) == "number"
+		then report.resultTime
+		else Config.MISSION_RESULT_TIME
+	task.delay(resultTime, function()
 		if runId ~= id then
 			return
 		end
+		stopScenario()
 		for _, player in participants do
 			travel(player, "Retour au QG", mission.name, QGService.getSpawnCFrame(), id)
 		end
@@ -212,6 +278,11 @@ end
 local function checkGoals()
 	local mission = current
 	if not mission or phase ~= "Active" then
+		return
+	end
+	if mission.scenario then
+		-- Le scénario décide seul de la fin de mission.
+		broadcast()
 		return
 	end
 	if endsAt and now() >= endsAt then
@@ -467,6 +538,31 @@ local function watchDeath(player: Player)
 		if phase ~= "Active" or not isParticipant(player) then
 			return
 		end
+		local running = scenario
+		if running then
+			-- Mission scénarisée : on réapparaît au dernier point de contrôle (le scénario compte la chute).
+			pcall(running.onDied, player)
+			local id = runId
+			local respawn = respawnConnections[player]
+			if respawn then
+				respawn:Disconnect()
+			end
+			respawnConnections[player] = player.CharacterAdded:Connect(function(character: Model)
+				local connection = respawnConnections[player]
+				if connection then
+					connection:Disconnect()
+					respawnConnections[player] = nil
+				end
+				character:WaitForChild("HumanoidRootPart", 10)
+				task.wait(0.4)
+				if runId ~= id or phase ~= "Active" or scenario ~= running or not isParticipant(player) then
+					return
+				end
+				moveTo(player, running.spawnFor(player))
+				watchDeath(player)
+			end)
+			return
+		end
 		if #participants == 1 then
 			finish(false, "Toute l'expédition est tombée.")
 			return
@@ -488,9 +584,68 @@ local function deploy(player: Player)
 	local slot = (index - 1) % 5
 	local offset = Vector3.new(side * math.ceil(slot / 2) * ARRIVAL_SPACING, 0, math.floor((index - 1) / 5) * 7)
 	local destination = MapService.getMissionStart() * CFrame.new(offset)
+	local running = scenario
+	if running then
+		destination = running.spawnFor(player)
+	end
 	local difficulty = MissionData.DIFFICULTIES[mission.difficulty]
 	travel(player, mission.name, `{mission.zone} · {difficulty.label}`, destination, runId)
 	watchDeath(player)
+	if running then
+		task.delay(Config.MISSION_TRAVEL_FADE + 0.1, function()
+			if scenario == running and isParticipant(player) then
+				pcall(running.onJoined, player)
+			end
+		end)
+	end
+end
+
+-- Lance le module de scénario d'une mission (renvoie false s'il est introuvable ou en erreur).
+local function startScenario(mission: MissionDefinition): boolean
+	local name = mission.scenario
+	local moduleScript = name and SCENARIOS[name]
+	if not moduleScript then
+		return false
+	end
+	local ok, module = pcall(require, moduleScript)
+	if not ok then
+		warn(`[MissionService] scénario {name} : {module}`)
+		return false
+	end
+	local running = module :: Scenario
+	local id = runId
+	scenario = running
+	local ctx = {
+		missionId = mission.id,
+		isRunning = function(): boolean
+			return runId == id and phase == "Active" and scenario == running
+		end,
+		participants = function(): { Player }
+			return table.clone(participants)
+		end,
+		finish = function(success: boolean, reason: string, report: { [string]: any })
+			if runId == id then
+				finish(success, reason, report)
+			end
+		end,
+		moveTo = function(player: Player, destination: CFrame)
+			if runId == id and isParticipant(player) then
+				moveTo(player, destination)
+			end
+		end,
+		notice = notice,
+		getKills = function(): number
+			return kills
+		end,
+	}
+	local started, err = pcall(running.begin, ctx)
+	if not started then
+		warn(`[MissionService] démarrage du scénario {name} : {err}`)
+		scenario = nil
+		pcall(running.stop)
+		return false
+	end
+	return true
 end
 
 local function launch()
@@ -510,8 +665,23 @@ local function launch()
 	end
 	phase = "Active"
 	kills = 0
-	createPosts(mission)
 	departAt = nil
+	if mission.scenario and startScenario(mission) then
+		startedAt = now() + Config.MISSION_TRAVEL_FADE
+		endsAt = nil
+		for _, player in participants do
+			deploy(player)
+		end
+		local id = runId
+		task.delay(Config.MISSION_TRAVEL_FADE + mission.timeLimit, function()
+			if runId == id then
+				finish(false, "Temps écoulé.")
+			end
+		end)
+		broadcast()
+		return
+	end
+	createPosts(mission)
 	startedAt = now() + Config.MISSION_TRAVEL_FADE
 	endsAt = startedAt + mission.timeLimit
 	for _, player in participants do
@@ -632,6 +802,17 @@ local function onTitanKilled()
 	checkGoals()
 end
 
+local function onTitanKilledModel(model: Model)
+	local running = scenario
+	if running and phase == "Active" then
+		local ok, err = pcall(running.onTitanKilled, model)
+		if not ok then
+			warn(`[MissionService] scénario (titan abattu) : {err}`)
+		end
+	end
+	onTitanKilled()
+end
+
 local function onPlayerRemoving(player: Player)
 	if not isParticipant(player) then
 		return
@@ -652,7 +833,7 @@ end
 
 function MissionService.Start(_self: any)
 	Remotes.get("MissionRequest").OnServerEvent:Connect(onRequest)
-	TitanService.Killed:Connect(onTitanKilled)
+	TitanService.Killed:Connect(onTitanKilledModel)
 	Players.PlayerRemoving:Connect(onPlayerRemoving)
 end
 

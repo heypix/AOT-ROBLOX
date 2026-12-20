@@ -26,20 +26,21 @@ local DIFFICULTIES: { [MissionDifficulty]: DifficultyInfo } = {
 local MISSIONS: { MissionDefinition } = {
 	{
 		id = "rempart_patrouille",
-		name = "Patrouille du Rempart",
+		name = "Le jour où tout bascule",
 		zone = "Quartier du Rempart",
 		difficulty = "Easy",
 		sector = "Rempart",
 		taskKind = "Hunt",
 		taskCount = 0,
 		taskLabel = "",
-		briefing = "Quatre titans ont franchi la porte est. Éliminez-les avant que le quartier ne tombe.",
-		titanCount = 4,
-		maxAlive = 2,
-		timeLimit = 6 * 60,
+		briefing = "Mission 01. Une simple reconnaissance des remparts de l'Est avec l'escouade du capitaine Delcourt... Durée : 12 à 18 min.",
+		titanCount = 1, -- le boss : le reste des objectifs est géré par le scénario
+		maxAlive = 0,
+		timeLimit = 40 * 60, -- sécurité seulement : le scénario a ses propres comptes à rebours
 		titanStrength = 0.8,
-		rewardCoins = 120,
-		rewardXp = 60,
+		rewardCoins = 400,
+		rewardXp = 250,
+		scenario = "Mission01",
 	},
 	{
 		id = "rempart_marche",

@@ -35,6 +35,15 @@ type Titan = {
 	napeMaxHealth: number,
 	walkPhase: number,
 	strength: number, -- multiplicateur de la mission (vie de la nuque, dégâts)
+	-- Mission scénarisée (claude, mission 01) : tout est optionnel, les vagues normales n'y touchent pas.
+	speedMul: number,
+	detectRange: number,
+	wanderTo: Vector3?, -- point vers lequel marcher quand aucune cible n'est en vue
+	holdPosition: boolean, -- « bloqueur » : ne quitte pas sa place, attrape ce qui passe
+	external: boolean, -- piloté par un autre module (boss) : pas d'IA ici, seulement le rendu
+	napeArmor: number, -- multiplicateur des dégâts reçus à la nuque (1 = normal)
+	tilt: number, -- inclinaison avant (rendu), pour les poses du boss
+	reach: number?, -- forcer l'allonge du bras droit (rendu), nil = selon l'état
 }
 
 type Wave = {
@@ -65,6 +74,9 @@ local NAPE_OFFSET = Vector3.new(0, 16.4, 1.9) -- derrière la nuque (+Z = dos)
 
 local TitanService = {}
 
+local TAG_BAIT = "TitanBait" -- modèle avec Humanoid + PrimaryPart que les titans poursuivent
+local TAG_NO_TARGET = "NoTitanTarget" -- attribut : ignoré par les titans (acteurs de cinématique)
+
 local titans: { [Model]: Titan } = {}
 local titanFolder: Folder
 local rng = Random.new()
@@ -74,6 +86,12 @@ local wave: Wave? = nil
 -- Signal (model) : un titan vient de mourir. Écouté par MissionService.
 local killedEvent = Instance.new("BindableEvent")
 TitanService.Killed = killedEvent.Event
+-- Signal (titanModel, victimModel) : une prise a touché sa cible.
+local grabbedEvent = Instance.new("BindableEvent")
+TitanService.Grabbed = grabbedEvent.Event
+-- Signal (titanModel, weakPoint, damage) : un point faible (hors nuque) a été touché.
+local weakHitEvent = Instance.new("BindableEvent")
+TitanService.WeakPointHit = weakHitEvent.Event
 
 local function makeBodyPart(name: string, size: Vector3, color: Color3, parent: Instance): Part
 	local part = Instance.new("Part")
@@ -115,16 +133,30 @@ local function pivotFor(titan: Titan, tilt: number): CFrame
 	local bob = if titan.state == "Walk" then math.abs(math.sin(titan.walkPhase)) * titan.height * 0.02 else 0
 	return CFrame.new(titan.position + Vector3.new(0, bob, 0))
 		* CFrame.Angles(0, titan.yaw, 0)
-		* CFrame.Angles(tilt, 0, 0)
+		* CFrame.Angles(tilt - (titan.tilt or 0), 0, 0)
 end
 
-local function spawnTitan(position: Vector3, strength: number)
-	local height = rng:NextNumber(Config.TITAN_MIN_HEIGHT, Config.TITAN_MAX_HEIGHT)
+export type SpawnOptions = {
+	height: number?,
+	speed: number?, -- multiplicateur de vitesse de marche
+	detectRange: number?,
+	wanderTo: Vector3?,
+	holdPosition: boolean?,
+	external: boolean?,
+	yaw: number?,
+	name: string?,
+	napeHealth: number?, -- vie de nuque imposée (sinon calculée)
+	noBar: boolean?,
+}
+
+local function spawnTitan(position: Vector3, strength: number, opts: SpawnOptions?): Model
+	local o: SpawnOptions = opts or {}
+	local height = o.height or rng:NextNumber(Config.TITAN_MIN_HEIGHT, Config.TITAN_MAX_HEIGHT)
 	local scale = height / BASE_HEIGHT
 	local skin = SKIN_TONES[rng:NextInteger(1, #SKIN_TONES)]
 
 	local model = Instance.new("Model")
-	model.Name = "Titan"
+	model.Name = o.name or "Titan"
 	local root = makeBodyPart("Root", Vector3.new(1, 1, 1), skin, model)
 	root.Transparency = 1
 	root.CanQuery = false
@@ -171,7 +203,8 @@ local function spawnTitan(position: Vector3, strength: number)
 	root.CFrame = CFrame.new()
 	model.WorldPivot = CFrame.new()
 
-	local napeMaxHealth = Config.TITAN_NAPE_HEALTH * Config.DIFFICULTY_TITAN_STRENGTH * strength * (0.75 + scale * 0.25)
+	local napeMaxHealth = o.napeHealth
+		or Config.TITAN_NAPE_HEALTH * Config.DIFFICULTY_TITAN_STRENGTH * strength * (0.75 + scale * 0.25)
 	model:SetAttribute(Tags.ATTR_NAPE_HEALTH, napeMaxHealth)
 	model:SetAttribute(Tags.ATTR_NAPE_MAX_HEALTH, napeMaxHealth)
 	model:SetAttribute(Tags.ATTR_ALIVE, true)
@@ -186,7 +219,7 @@ local function spawnTitan(position: Vector3, strength: number)
 		healthBar = makeHealthBar(parts.Head, height),
 		height = height,
 		position = position,
-		yaw = rng:NextNumber(0, math.pi * 2),
+		yaw = o.yaw or rng:NextNumber(0, math.pi * 2),
 		state = "Walk",
 		stateTime = 0,
 		target = nil,
@@ -195,20 +228,35 @@ local function spawnTitan(position: Vector3, strength: number)
 		napeMaxHealth = napeMaxHealth,
 		walkPhase = 0,
 		strength = strength,
+		speedMul = o.speed or 1,
+		detectRange = o.detectRange or Config.TITAN_DETECTION_RANGE,
+		wanderTo = o.wanderTo,
+		holdPosition = o.holdPosition == true,
+		external = o.external == true,
+		napeArmor = 1,
+		tilt = 0,
+		reach = nil,
 	}
+	if o.noBar then
+		local bar = parts.Head:FindFirstChild("NapeBar")
+		if bar and bar:IsA("BillboardGui") then
+			bar.Enabled = false
+		end
+	end
 	model:PivotTo(pivotFor(titan, 0))
 	CollectionService:AddTag(model, Tags.TITAN)
 	model.Parent = titanFolder
 	titans[model] = titan
 	aliveCount += 1
+	return model
 end
 
 local function findTarget(titan: Titan): BasePart?
 	local best: BasePart? = nil
-	local bestDistance = Config.TITAN_DETECTION_RANGE
-	local function consider(root: BasePart?)
+	local bestDistance = titan.detectRange
+	local function consider(root: BasePart?, factor: number?)
 		if root then
-			local distance = (root.Position - titan.position).Magnitude
+			local distance = (root.Position - titan.position).Magnitude * (factor or 1)
 			if distance < bestDistance then
 				best = root
 				bestDistance = distance
@@ -223,10 +271,20 @@ local function findTarget(titan: Titan): BasePart?
 		end
 	end
 	for _, member in CollectionService:GetTagged(Tags.SQUAD_MEMBER) do
-		if member:IsA("Model") then
+		if member:IsA("Model") and member:GetAttribute(TAG_NO_TARGET) ~= true then
 			local humanoid = member:FindFirstChildOfClass("Humanoid")
 			if humanoid and humanoid.Health > 0 then
 				consider(member.PrimaryPart)
+			end
+		end
+	end
+	-- Mission 01 : civils et convoi attirent aussi les titans (« appâts »).
+	for _, bait in CollectionService:GetTagged(TAG_BAIT) do
+		if bait:IsA("Model") then
+			local humanoid = bait:FindFirstChildOfClass("Humanoid")
+			local priority = bait:GetAttribute("BaitPriority")
+			if humanoid and humanoid.Health > 0 then
+				consider(bait.PrimaryPart, if typeof(priority) == "number" then priority else 1)
 			end
 		end
 	end
@@ -263,7 +321,7 @@ end
 
 -- Les pivots des bras et des jambes suivent le modèle, sans déplacer la nuque.
 local function poseLimbs(titan: Titan, dt: number)
-	local moving = titan.state == "Walk" and titan.target ~= nil
+	local moving = titan.state == "Walk" and (titan.target ~= nil or titan.wanderTo ~= nil or titan.external)
 	titan.stride += ((if moving then 1 else 0) - titan.stride) * math.min(dt * 9, 1)
 	local step = math.sin(titan.walkPhase) * titan.stride
 	local scale = titan.height / BASE_HEIGHT
@@ -274,6 +332,9 @@ local function poseLimbs(titan: Titan, dt: number)
 		reach = 1.53 * t^3 - 0.52 * math.sin(t * math.pi)
 	elseif titan.state == "Recover" then
 		reach = 1.53 * (1 - math.clamp(titan.stateTime / 0.78, 0, 1))^2
+	end
+	if titan.reach then
+		reach = titan.reach
 	end
 	for side = -1, 1, 2 do
 		local leg = if side == 1 then titan.limbs.RightLeg else titan.limbs.LeftLeg
@@ -296,6 +357,11 @@ local function updateTitan(titan: Titan, dt: number)
 		return
 	end
 
+	if titan.external then
+		titan.model:PivotTo(pivotFor(titan, 0))
+		poseLimbs(titan, dt)
+		return
+	end
 	titan.retargetIn -= dt
 	if titan.retargetIn <= 0 then
 		titan.retargetIn = Config.TITAN_RETARGET_INTERVAL
@@ -319,10 +385,21 @@ local function updateTitan(titan: Titan, dt: number)
 			end
 			if isInGrabRange(titan, target, 1) then
 				setState(titan, "Windup")
-			elseif flat.Magnitude > 0.1 then
-				local speed = Config.TITAN_WALK_SPEED * (titan.height / BASE_HEIGHT) ^ 0.5
+			elseif flat.Magnitude > 0.1 and not titan.holdPosition then
+				local speed = Config.TITAN_WALK_SPEED * (titan.height / BASE_HEIGHT) ^ 0.5 * titan.speedMul
 				titan.position += flat.Unit * speed * dt
-				titan.walkPhase += dt * 3
+				titan.walkPhase += dt * 3 * math.sqrt(titan.speedMul)
+			end
+		elseif titan.wanderTo and not titan.holdPosition then
+			local offset = titan.wanderTo - titan.position
+			local flat = Vector3.new(offset.X, 0, offset.Z)
+			if flat.Magnitude > 4 then
+				titan.yaw = math.atan2(-flat.X, -flat.Z)
+				local speed = Config.TITAN_WALK_SPEED * (titan.height / BASE_HEIGHT) ^ 0.5 * titan.speedMul
+				titan.position += flat.Unit * speed * dt
+				titan.walkPhase += dt * 3 * math.sqrt(titan.speedMul)
+			else
+				titan.wanderTo = nil
 			end
 		end
 	elseif titan.state == "Windup" then
@@ -331,6 +408,7 @@ local function updateTitan(titan: Titan, dt: number)
 				local humanoid = targetHumanoid(target)
 				if humanoid then
 					humanoid:TakeDamage(Config.TITAN_GRAB_DAMAGE * Config.DIFFICULTY_TITAN_STRENGTH * titan.strength)
+					grabbedEvent:Fire(titan.model, target.Parent)
 				end
 			end
 			setState(titan, "Recover")
@@ -379,6 +457,7 @@ function TitanService.damageNape(model: Model, damage: number): boolean
 	if not titan or titan.state == "Dead" or damage <= 0 then
 		return false
 	end
+	damage *= titan.napeArmor
 	titan.napeHealth = math.max(titan.napeHealth - damage, 0)
 	model:SetAttribute(Tags.ATTR_NAPE_HEALTH, titan.napeHealth)
 	titan.healthBar.Size = UDim2.fromScale(titan.napeHealth / titan.napeMaxHealth, 1)
@@ -420,6 +499,68 @@ end
 function TitanService.isGrabbing(model: Model, target: BasePart): boolean
 	local titan = titans[model]
 	return titan ~= nil and titan.state == "Windup" and titan.target == target
+end
+
+-- Mission scénarisée -----------------------------------------------------------------
+
+-- Fait apparaître un titan à une position précise (hors vague). Renvoie son modèle.
+function TitanService.spawnAt(position: Vector3, strength: number, opts: SpawnOptions?): Model
+	return spawnTitan(position, strength, opts)
+end
+
+-- Fiche interne d'un titan (lecture/écriture) pour un module qui le pilote (external = true).
+-- Champs utiles : position, yaw, state, stateTime, walkPhase, tilt, reach, napeArmor, height, target.
+function TitanService.getRecord(model: Model): any
+	return titans[model]
+end
+
+-- Change l'état d'animation (« Walk », « Windup », « Recover ») d'un titan piloté.
+function TitanService.setState(model: Model, state: string)
+	local titan = titans[model]
+	if titan and titan.state ~= "Dead" then
+		setState(titan, state :: TitanState)
+	end
+end
+
+function TitanService.setWander(model: Model, point: Vector3?)
+	local titan = titans[model]
+	if titan then
+		titan.wanderTo = point
+	end
+end
+
+function TitanService.setHold(model: Model, hold: boolean)
+	local titan = titans[model]
+	if titan then
+		titan.holdPosition = hold
+	end
+end
+
+-- Inflige des dégâts à un point faible (part nommée « WeakPoint » dans le titan).
+-- Le module qui a posé le point faible décide de l'effet (écoute WeakPointHit).
+function TitanService.damageWeakPoint(model: Model, part: BasePart, damage: number)
+	local titan = titans[model]
+	if not titan or titan.state == "Dead" or not part:IsDescendantOf(model) then
+		return
+	end
+	weakHitEvent:Fire(model, part, damage)
+end
+
+-- Supprime un titan précis sans compter de kill (nettoyage de mission).
+function TitanService.remove(model: Model)
+	local titan = titans[model]
+	if not titan then
+		return
+	end
+	titans[model] = nil
+	if titan.state ~= "Dead" then
+		aliveCount -= 1
+	end
+	model:Destroy()
+end
+
+function TitanService.countAlive(): number
+	return aliveCount
 end
 
 -- Complète la vague en cours jusqu'à maxAlive titans vivants.

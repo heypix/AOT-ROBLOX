@@ -17,6 +17,10 @@ local TitanService = require(script.Parent.TitanService)
 
 local CombatService = {}
 
+-- Signal (player, titan, damage, killed, weakPoint) : un coup a porté. Écouté par la mission 01 (précision).
+local landedEvent = Instance.new("BindableEvent")
+CombatService.SlashLanded = landedEvent.Event
+
 local lastSlash: { [Player]: number } = {}
 local lastBladeAction: { [Player]: number } = {}
 local rng = Random.new()
@@ -178,6 +182,17 @@ local function onRequestSlash(player: Player, titan: unknown)
 		return
 	end
 	local distance = (nape.Position - root.Position).Magnitude
+	-- Mission 01 : certains titans ont des points faibles en plus de la nuque (parts « WeakPoint »).
+	local weakPoint: BasePart? = nil
+	for _, child in titan:GetChildren() do
+		if child:IsA("BasePart") and child.Name == "WeakPoint" and child.Transparency < 1 then
+			local d = (child.Position - root.Position).Magnitude
+			if d < distance then
+				distance = d
+				weakPoint = child
+			end
+		end
+	end
 	if distance > Config.SLASH_RANGE + Config.SLASH_RANGE_TOLERANCE then
 		return
 	end
@@ -190,10 +205,17 @@ local function onRequestSlash(player: Player, titan: unknown)
 	local speed = math.min(root.AssemblyLinearVelocity.Magnitude, Config.SLASH_SPEED_CAP)
 	local damage = math.min(Config.SLASH_BASE_DAMAGE + speed * Config.SLASH_SPEED_FACTOR, Config.SLASH_MAX_DAMAGE)
 	damage = math.floor(damage * Config.TITAN_NAPE_DAMAGE_MULTIPLIER)
+	if weakPoint then
+		TitanService.damageWeakPoint(titan, weakPoint, damage)
+		landedEvent:Fire(player, titan, damage, false, true)
+		slashResult:FireClient(player, damage, false)
+		return
+	end
 	local killed = TitanService.damageNape(titan, damage)
 	if killed then
 		addKill(player)
 	end
+	landedEvent:Fire(player, titan, damage, killed, false)
 	slashResult:FireClient(player, damage, killed)
 end
 

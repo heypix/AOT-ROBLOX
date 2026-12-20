@@ -407,8 +407,16 @@ local function onMissionEvent(kind: unknown, payload: unknown)
 	elseif kind == "Travel" then
 		travel(payload)
 	elseif kind == "Result" and typeof(payload) == "table" then
-		resultReturnAt = os.clock() + Config.MISSION_RESULT_TIME
-		MissionUI.showResult(payload :: MissionResult, Config.MISSION_RESULT_TIME)
+		local result = payload :: MissionResult
+		if result.scenario and result.report then
+			-- Mission scénarisée : l'écran de résultats est celui du scénario (Mission01Controller).
+			local wait = result.report.resultTime
+			resultReturnAt = nil
+			local _ = wait
+		else
+			resultReturnAt = os.clock() + Config.MISSION_RESULT_TIME
+			MissionUI.showResult(result, Config.MISSION_RESULT_TIME)
+		end
 	elseif kind == "Notice" and typeof(payload) == "string" then
 		MissionUI.notice(payload)
 	end
@@ -419,7 +427,9 @@ end
 local function refreshObjective()
 	local mission = MissionData.get(status.missionId)
 	local title: string, detail: string
-	if mission and isMine() and (status.phase == "Active" or status.phase == "Ended") then
+	if mission and mission.scenario and isMine() and (status.phase == "Active" or status.phase == "Ended") then
+		return -- le scénario affiche ses propres objectifs
+	elseif mission and isMine() and (status.phase == "Active" or status.phase == "Ended") then
 		local remaining = if status.endsAt then status.endsAt - now() else 0
 		title = mission.name
 		detail = `Titans {status.kills}/{status.target}`

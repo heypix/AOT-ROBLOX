@@ -47,6 +47,7 @@ export type MissionDefinition = {
 	titanStrength: number, -- multiplie la vie de la nuque et les dégâts des titans
 	rewardCoins: number,
 	rewardXp: number,
+	scenario: string?, -- mission scénarisée (ex. « Mission01 ») : remplace la vague par défaut
 }
 
 export type MissionPhase = "Idle" | "Briefing" | "Active" | "Ended"
@@ -74,6 +75,8 @@ export type MissionResult = {
 	duration: number,
 	rewardCoins: number,
 	rewardXp: number,
+	scenario: string?, -- présent pour une mission scénarisée : l'écran de résultat détaillé s'en charge
+	report: { [string]: any }?, -- bilan détaillé (rang, civils, soldats, précision...)
 }
 
 -- MissionEvent (serveur -> client) : (kind, payload)
