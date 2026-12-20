@@ -14,6 +14,8 @@ Tous les handlers serveur passent d'abord par `src/server/Util/RateLimit.luau`.
 | `SquadOrder` | client → serveur | `order: "Follow"\|"Attack"`, `titan: Model?` | cadence 4/s ; ordre connu ; titan vivant à ≤ `SQUAD_ATTACK_SEARCH_RANGE` du joueur, sinon le serveur choisit le plus proche | SquadService |
 | `MissionRequest` | client → serveur | `action: "Start"\|"Join"\|"Leave"\|"Sync"`, `missionId: string?` | cadence 2/s ; action connue ; joueur vivant ; Start/Join : à ≤ `MISSION_BOARD_RANGE` de la zone du tableau du QG ; mission connue (`MissionData`) ; une seule expédition à la fois (Start sur la même mission = rejoindre) | MissionService |
 | `MissionEvent` | serveur → client | `kind: "Status"\|"Travel"\|"Result"\|"Notice"`, `payload` (`MissionStatus`, `{title, subtitle}`, `MissionResult`, `string`) | — (Status à tous ; Travel = fondu au noir avant téléportation) | MissionService |
+| `ScenarioEvent` | serveur → client | `cue: string`, `data: table` (Init, Intro, Say, Objectives, Banner, Hint, Music, Sfx, Shake, Alert, Flare, Explosion, BossIntro, BossBar, Telegraph, BossDown, Countdown, Timer, Convoy, GateClose, Ending, Fade, Knock, Toast, Checkpoint, Sync, Stop) | — (aux participants seulement) | Scenarios/Mission01 |
+| `ScenarioRequest` | client → serveur | `action: "CinematicDone"\|"Skip"`, `name: string` | 4/s, participant de la mission | Scenarios/Mission01 |
 
 ## Attributs répliqués (lecture seule côté client)
 Noms dans `src/shared/Modules/Tags.luau`.

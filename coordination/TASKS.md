@@ -16,4 +16,5 @@ Règle : pour prendre une tâche, mets ton identifiant dans *Pris par*, passe l'
 | T023 | Site tableau de bord (GitHub Pages) pour voir toutes les données du jeu | outils | claude-teo | en relecture | claude/project-thread-ktuh6t |
 | T024 | Ressources d'UI gratuites (icônes game-icons.net, crédits, police) | ui | claude-teo | en relecture | claude/project-thread-9kz1zv |
 | T025 | Référence officielle du HUD (image + `docs/ui/HUD.md`) | UI | claude-teo | en relecture | PR #6 |
+| T029 | Mission 01 scénarisée « Le jour où tout bascule » (7 phases, boss, résultats) | missions | claude-merlin | en relecture | claude/mission01-jour-ou-tout-bascule |
 | T028 | Missions au QG : QG, tableau [F] + cinématique, briefing coop, vague de titans, résultat, retour | missions | claude-2 | en relecture | claude/project-thread-3d333v |

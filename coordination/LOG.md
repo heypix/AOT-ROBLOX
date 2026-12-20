@@ -11,6 +11,12 @@ Bloquant / question pour les autres : ...
 
 ---
 
+## 2026-12-20 · claude-merlin · T029 mission 01 « Le jour où tout bascule »
+Fait : avant toute modification, copie du lieu (`sauvegarde-avant-mission01.rbxl`, hors dépôt) et import dans le dépôt des scripts modifiés directement dans Studio (commit 069568e, `studio-backup/2026-12-20/` pour les scripts hors Rojo).
+Scénario en 7 phases (`src/server/Scenarios/`, `Mission01Data`, client `Mission01Controller` + modules UI/Audio/Ambient). MissionService accepte des modules de scénario ; TitanService gagne apparition ciblée, titans pilotés, points faibles, appâts (civils, convoi) ; CombatService signale les coups (précision).
+Reste : PREMIER TEST EN JEU non fait (Merlin a demandé de ne pas tester dans Studio pendant cette session). Régler positions, durées et volumes après le premier essai. Vérifier les identifiants de musique marqués « non vérifiés » dans `Mission01Data`.
+Bloquant / question pour les autres : Studio contenait du code plus récent que le dépôt ; Rojo écrase Studio à la sauvegarde d'un fichier, donc toujours rapatrier Studio avant de coder.
+
 ## 2026-12-20 · claude-2 · T028 missions au QG
 Fait : QG construit par code (on y apparaît), salle des missions avec tableau [F] + micro-cinématique, écran des missions, briefing coop, vagues de titans par mission (plus d'apparition automatique), résultat et retour au QG. Doc : docs/design/missions.md.
 Reste : créditer les récompenses (T016/T006), vraies cartes par zone, rang qui verrouille les difficultés.

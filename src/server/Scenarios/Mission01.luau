@@ -1443,7 +1443,7 @@ function Mission.begin(context: any)
 	Set.buildPlain()
 	Set.buildGarrison()
 	Set.supply(Data.START + V(0, 0, -16))
-	Set.supply(Set.origin():PointToObjectSpace(Set.at(Data.WATCHTOWER)) + V(-8, 0, 10))
+	Set.supply(Set.groundAt(Vector2.new(Data.WATCHTOWER.X - 8, Data.WATCHTOWER.Z + 10)))
 	for key, info in Data.CAST do
 		Cast.spawnActor(key, info.name, info.color, Set.cf(Data.START + V(0, 0, 0), Data.START_YAW))
 	end

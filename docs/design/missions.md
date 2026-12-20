@@ -20,3 +20,21 @@ Proposition de claude-2, 2026-12-20, demandée par Merlin (« comme AOTR et AOT 
 ## Pour une carte ou un QG faits à la main
 - QG : un Model `QG` dans Workspace avec une BasePart `MissionBoard` (face avant = LookVector vers la salle), une BasePart `MissionZone`, une `SpawnLocation`, et un dossier `MissionNotes` (parts avec l'attribut `MissionId`, optionnel).
 - Carte de mission : une part `MissionStart` dans `TestMap` (arrivée des joueurs). Les `SpawnLocation` de la carte sont désactivées.
+
+## Missions scénarisées (mission 01)
+
+Une mission peut porter `scenario = "Mission01"` dans `MissionData`. `MissionService` charge alors
+`ServerScriptService.Server.Scenarios.<scenario>` au lieu de la vague de titans classique. Le module expose
+`begin(ctx)`, `spawnFor(player)` (point de contrôle), `onJoined`, `onDied`, `onTitanKilled`, `stop()` et termine
+lui-même la mission avec `ctx.finish(succès, raison, rapport)` (rang, récompenses, mission débloquée).
+
+Mission 01 « Le jour où tout bascule » (secteur Rempart, 12 à 18 min) :
+1. Intro (cinématique passable, ~24 s) · 2. Patrouille de toit en toit derrière le capitaine Delcourt (tutoriel discret)
+3. Alerte : fusée rouge, cloches, explosion de la porte est, titans dans la brume · 4. Chaos : 5 civils, 3 titans bloqueurs,
+convoi d'évacuation, Ines coincée (temps limité), objectif secondaire aléatoire · 5. Titan anormal (tendons des chevilles
+puis nuque, attaques annoncées, esquives) · 6. Retraite (compte à rebours, effondrements, survivants optionnels, herse)
+· 7. Fin sur le rempart puis résultats (rang S à D).
+
+Tout se règle dans `src/shared/Modules/Mission01Data.luau` (positions, répliques, musiques, durées, difficulté).
+Les décors temporaires (portes, plaine, cour de la garnison, incendies…) sont créés à l'entrée et retirés à la sortie :
+le secteur reste intact pour les autres missions. Réglages de test Studio : `src/server/Util/DevFlags.luau`.
