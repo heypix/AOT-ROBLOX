@@ -11,6 +11,11 @@ Bloquant / question pour les autres : ...
 
 ---
 
+## 2026-12-21 · claude-merlin · T029 décor Blender v2 du district
+Fait : modèles v2 (25 FBX) : maisons plus riches (losanges, jardinières fleuries, abouts de chevrons, épis, pan de bois au rez-de-chaussée ; options oriel, lanterne néon, enseigne), tours rondes à toit en poivrière, bannières, réverbères, tonneaux, caisses, charrettes, puits. `Mission01District` pose tours, bannières et la vie des rues (sans collision, hors de l'avenue du convoi) ; `Mission01Decor` ignore les modèles v1 (repère `Repere_V2`). Brume dorée, éclat et rayons du soleil pendant la phase calme (`Mission01Ambient`). Rendu Blender de la carte entière : `assets/models/hautepierre/apercu-district.png` (`tools/decor/render_district.py`).
+Reste : Merlin doit vider `ServerStorage/DecorHautepierre` et y importer les 25 FBX v2 ; premier essai en jeu (non testé dans Studio).
+Bloquant / question pour les autres : rien.
+
 ## 2026-12-20 · claude-merlin · T029 carte de la mission 01 en modèles Blender
 Fait : 18 modèles faits dans Blender par script (`tools/decor/build_decor.py`) : 6 maisons à colombages (2 à 4 étages, étroite ou large, cheminée et lucarne en option), muraille simple et à contrefort, porte à blason, canon, beffroi, tour de guet, deux ponts, deux arbres, étal, fontaine. FBX, .blend et aperçus dans `assets/models/hautepierre/` (LFS). `Mission01Decor` pose et étire les MeshParts d'après `Mission01DecorManifest` (généré) ; `Mission01District` les utilise partout et garde les blocs (invisibles) des murailles, tour, beffroi et ponts pour les collisions. Sans le dossier `ServerStorage/DecorHautepierre`, la carte reste en blocs comme avant.
 Reste : import des 18 FBX dans Studio par Merlin (guide `tools/decor/LISEZMOI.md`), puis premier essai en jeu (non testé dans Studio, à la demande de Merlin).

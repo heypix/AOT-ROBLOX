@@ -3,11 +3,11 @@
 Usage (Blender 4.2+ en arrière-plan, depuis la racine du dépôt) :
     blender -b --factory-startup -P tools/decor/build_decor.py -- \
         --fbx "<dossier FBX>" --manifest src/server/Scenarios/Mission01DecorManifest.luau \
-        [--renders "<dossier aperçus>"] [--blend "<fichier .blend>"]
+        [--renders "<dossier aperçus>"] [--district "<dossier aperçus>"] [--blend "<fichier .blend>"]
 
 Chaque modèle est exporté en un FBX (un objet = une MeshPart dans Studio). Les objets s'appellent
 « Groupe_Rôle » : le rôle (Enduit, Toit, Bois…) donne la matière et la couleur Roblox, le groupe
-permet d'ôter une option (Cheminee, Lucarne). « Repere_Avant » marque l'avant du modèle.
+permet d'ôter une option (Cheminee, Lucarne). « Repere_V2 » marque l'avant du modèle (et la version des modèles).
 
 Repère Blender : 1 unité = 1 stud, Z en haut, l'avant (rue, extérieur de la muraille) vers +Y.
 Dans Roblox : X = x, Y = z, Z = -y (l'avant regarde -Z, comme le reste du code de la mission).
@@ -43,6 +43,7 @@ FBX_DIR = arg("--fbx")
 MANIFEST = arg("--manifest")
 RENDERS = arg("--renders")
 BLEND = arg("--blend")
+DISTRICT = arg("--district")
 
 # Rôles : couleur d'aperçu (la couleur réelle est choisie dans Roblox) -------------------------
 
@@ -74,7 +75,10 @@ ROLE_COLORS = {
     "Feuillage": (84, 116, 60),
     "Aiguilles": (48, 82, 52),
     "Ecorce": (86, 62, 44),
-    "Avant": (255, 0, 255),
+    "Lumiere": (255, 196, 120),
+    "Caisse": (156, 116, 74),
+    "Foin": (214, 186, 96),
+    "V2": (255, 0, 255),
 }
 
 
@@ -230,12 +234,14 @@ class Asset:
         self.add(key, vs, fs)
 
     def marker(self, c):
-        self.box("Repere_Avant", c, (0.4, 0.4, 0.4))
+        # Le nom porte la version : un modèle d'une ancienne version importé dans Studio est ignoré.
+        self.box(MARKER, c, (0.4, 0.4, 0.4))
 
 
 # Maisons à colombages ------------------------------------------------------------------------
 
 STOREY = 9.0
+MARKER = "Repere_V2"
 
 
 def window(a: Asset, g: str, c, n, w, h, shutters=True, flowers=False):
@@ -255,8 +261,9 @@ def window(a: Asset, g: str, c, n, w, h, shutters=True, flowers=False):
             a.fbox(f"{g}_Volet", mid + t * (s * (w * 0.75 + 0.45)) + n * 0.22, n, w * 0.5, 0.18, h)
     if flowers:
         a.fbox(f"{g}_Bois", c + Z * -0.45 + n * 0.55, n, w + 0.4, 0.8, 0.7)
-        for k in (-1, 0, 1):
-            a.ico(f"{g}_Fleurs", c + t * (k * w * 0.3) + n * 0.6 + Z * 0.1, 0.45, 1)
+        for k in range(5):
+            off = (k - 2) / 2 * (w * 0.42)
+            a.ico(f"{g}_Fleurs", c + t * off + n * (0.45 + 0.25 * (k % 2)) + Z * (0.05 + 0.15 * (k % 2)), 0.42, 1)
 
 
 def house(name: str, W: float, D: float, F: int, wide: bool) -> Asset:
@@ -266,12 +273,15 @@ def house(name: str, W: float, D: float, F: int, wide: bool) -> Asset:
         "Corps_Fer": "Corps_Bois",
         "Corps_Porte": "Corps_Bois",
         "Corps_Faitage": "Corps_Toit",
-        "Corps_Fleurs": "Corps_Volet",
         "Corps_Toile": "Corps_Volet",
         "Corps_PierreSombre": "Corps_Pierre",
         "Cheminee_PierreSombre": "Cheminee_Brique",
         "Lucarne_Bois": None,
         "Lucarne_Volet": None,
+        "Oriel_Volet": None,
+        "Oriel_Fleurs": None,
+        "Oriel_Fer": "Oriel_Bois",
+        "Enseigne_Laiton": "Enseigne_Fer",
     }
     S = STOREY
 
@@ -335,8 +345,12 @@ def house(name: str, W: float, D: float, F: int, wide: bool) -> Asset:
                     outer, inner = (x0, x1) if b == 0 else (x1, x0)
                     a.beam("Corps_Bois", (outer, y, z0 + 0.5), (inner, y, z0 + S - 0.5), 0.55, 0.5, up=n)
                 elif (b + i) % 2 == 1 or bays == 3:
-                    window(a, "Corps", (xc, y, z0 + 3.1), n, min(bw - 1.3, 3.0), 4.3,
-                           flowers=(i == 1 and s == 1))
+                    window(a, "Corps", (xc, y, z0 + 3.1), n, min(bw - 1.3, 3.0), 4.3, flowers=(s == 1))
+                    # Losange sculpté sous l'allège.
+                    pts = [(xc, z0 + 0.45), (x0 + 0.35, z0 + 1.45), (xc, z0 + 2.4), (x1 - 0.35, z0 + 1.45)]
+                    for k in range(4):
+                        p, q = pts[k], pts[(k + 1) % 4]
+                        a.beam("Corps_Bois", (p[0], y, p[1]), (q[0], y, q[1]), 0.32, 0.4, up=n)
                 else:
                     for p, q in (((x0, z0 + 0.5), (x1, z0 + 2.4)), ((x1, z0 + 0.5), (x0, z0 + 2.4))):
                         a.beam("Corps_Bois", (p[0], y, p[1]), (q[0], y, q[1]), 0.4, 0.45, up=n)
@@ -377,8 +391,9 @@ def house(name: str, W: float, D: float, F: int, wide: bool) -> Asset:
         # Auvent de boutique et enseigne.
         a.hull("Corps_Toile", [(sx + dx, yd + dy, dz) for dx in (-sw / 2 - 0.6, sw / 2 + 0.6)
                                for dy, dz in ((0, 7.4), (2.6, 6.3), (0, 7.6), (2.6, 6.5))])
-        a.beam("Corps_Fer", (W / 2 - 1.2, yd, 7.8), (W / 2 - 1.2, yd + 2.6, 7.8), 0.2, 0.2)
-        a.fbox("Corps_Bois", (W / 2 - 1.2, yd + 1.8, 6.9), Vector((1, 0, 0)), 1.6, 0.2, 1.4)
+        for s in (-1, 1):
+            window(a, "Corps", (s * W / 2, 0, 2.6), Vector((s, 0, 0)), 2.4, 3.6)
+        window(a, "Corps", (-W * 0.2, -yd, 2.6), Vector((0, -1, 0)), 2.4, 3.6)
         for cx in (-1, 1):
             for cy in (-1, 1):
                 for k in range(4):
@@ -387,11 +402,28 @@ def house(name: str, W: float, D: float, F: int, wide: bool) -> Asset:
                           (cx * (W / 2 - (0.6 if long_x else 0.3)), cy * (D / 2 - (0.3 if long_x else 0.6)), 1.4 + k * 2.0),
                           (1.4 if long_x else 0.75, 0.75 if long_x else 1.4, 1.8))
     else:
-        window(a, "Corps", (W * 0.2, yd, 2.4), front, 2.6, 3.6)
+        window(a, "Corps", (W * 0.2, yd, 2.4), front, 2.6, 3.6, flowers=True)
         for cx in (-1, 1):
             for cy in (-1, 1):
                 a.box("Corps_Bois", (cx * W / 2, cy * D / 2, S / 2 + 0.4), (0.7, 0.7, S - 0.8))
-        a.box("Corps_Bois", (0, yd, 2.4), (W, 0.45, 0.4))
+        # Pan de bois du rez-de-chaussée : poteaux, sablière basse, écharpes aux angles.
+        for s in (-1, 1):
+            y = s * D / 2
+            n = Vector((0, s, 0))
+            a.box("Corps_Bois", (0, y, 1.0), (W, 0.5, 0.45))
+            for xp in (-W / 2 + 0.35, W / 2 - 0.35):
+                inner = xp - math.copysign(2.6, xp)
+                a.beam("Corps_Bois", (xp, y, 1.2), (inner, y, S - 0.6), 0.45, 0.45, up=n)
+            if s < 0:
+                window(a, "Corps", (-W * 0.2, y, 2.6), n, 2.2, 3.4, shutters=False)
+        for s in (-1, 1):
+            x = s * W / 2
+            n = Vector((s, 0, 0))
+            a.box("Corps_Bois", (x, 0, 1.0), (0.5, D, 0.45))
+            for k in range(1, 4):
+                a.box("Corps_Bois", (x, -D / 2 + k * D / 4, S / 2 + 0.4), (0.5, 0.5, S - 0.8))
+            a.beam("Corps_Bois", (x, -D / 2 + 0.35, 1.2), (x, -D / 4, S - 0.6), 0.45, 0.45, up=n)
+            a.beam("Corps_Bois", (x, D / 2 - 0.35, 1.2), (x, D / 4, S - 0.6), 0.45, 0.45, up=n)
     a.fbox("Corps_Porte", (W * 0.2, -yd - 0.1, 3.0), Vector((0, -1, 0)), 3.0, 0.3, 6.0)
 
     # Pignons.
@@ -443,8 +475,19 @@ def house(name: str, W: float, D: float, F: int, wide: bool) -> Asset:
             e2 = eave - n * 0.25
             r2 = ridge - n * 0.25
             a.beam("Corps_Bois", (xb, e2.x, e2.y), (xb, r2.x, r2.y), 0.95, 0.3, up=X)
+        # Abouts de chevrons sous l'avant-toit.
+        nr = int((x1 - x0) / 1.6)
+        drop = n * 0.3
+        for k in range(nr + 1):
+            x = x0 + 0.3 + k * (x1 - x0 - 0.6) / nr
+            pa = Vector((s * (Dt / 2 - 0.1), ztop - 0.05)) - drop
+            pb = eave - u * 0.1 - drop
+            a.beam("Corps_Bois", (x, pa.x, pa.y), (x, pb.x, pb.y), 0.35, 0.45, up=Z)
     d = 1 / math.sqrt(2)
     a.obox("Corps_Faitage", (0, 0, ztop + rise + 0.55), X, (0, d, d), (0, -d, d), x1 + 0.1, 0.6, 0.6)
+    for sx in (-1, 1):
+        a.cyl("Corps_Bois", (sx * (x1 - 0.2), 0, ztop + rise + 1.3), Z, 0.22, 0.12, 1.6, 6)
+        a.ico("Corps_Bois", (sx * (x1 - 0.2), 0, ztop + rise + 2.2), 0.32, 1)
 
     # Cheminée (option).
     cx, cy = Wt * 0.27, -Dt * 0.2
@@ -470,6 +513,53 @@ def house(name: str, W: float, D: float, F: int, wide: bool) -> Asset:
             "Lucarne_Toit",
             [(xc + dx, y, z) for y in (yf + 0.7, yb) for dx, z in ((0, zt + 1.9), (sx * 2.9, zt - 0.4), (0, zt + 2.25), (sx * 2.9, zt - 0.05))],
         )
+
+    # Oriel (option, maisons de 3 étages et plus) : avancée vitrée sur deux étages.
+    if F >= 3:
+        xo = Wt * 0.22 if wide else 0.0
+        D1, D2 = dims[1][1], dims[2][1]
+        y0 = D1 / 2 - 0.2
+        y1 = D2 / 2 + 1.4
+        ow = 5.2
+        zb0 = S + 0.6
+        oh = 2 * S - 1.2
+        zt0 = zb0 + oh
+        a.box("Oriel_Enduit", (xo, (y0 + y1) / 2, zb0 + oh / 2), (ow, y1 - y0, oh))
+        a.hull("Oriel_Bois", [(xo + dx, y, zb0) for dx in (-ow / 2, ow / 2) for y in (y0, y1)]
+               + [(xo + dx, y0, zb0 - 2.6) for dx in (-0.9, 0.9)])
+        for dx in (-ow / 2, ow / 2):
+            a.box("Oriel_Bois", (xo + dx, y1, zb0 + oh / 2), (0.55, 0.55, oh))
+        for k in range(3):
+            a.box("Oriel_Bois", (xo, y1, zb0 + k * S - (0.3 if k == 2 else 0)), (ow + 0.5, 0.6, 0.6))
+            if k < 2:
+                for dx in (-1.25, 1.25):
+                    window(a, "Oriel", (xo + dx, y1, zb0 + k * S + 2.2), front, 1.6, 4.4, shutters=False)
+                for sx in (-1, 1):
+                    window(a, "Oriel", (xo + sx * ow / 2, (y0 + y1) / 2 + 0.3, zb0 + k * S + 2.4),
+                           Vector((sx, 0, 0)), 0.9, 4.0, shutters=False)
+        a.hull("Oriel_Toit", [(xo + dx, y, zt0) for dx in (-ow / 2 - 0.5, ow / 2 + 0.5) for y in (y0, y1 + 0.5)]
+               + [(xo, (y0 + y1) / 2 - 0.3, zt0 + 3.2)])
+        a.cyl("Oriel_Bois", (xo, (y0 + y1) / 2 - 0.3, zt0 + 3.6), Z, 0.15, 0.05, 1.2, 6)
+
+    # Lanterne (option) près de la porte.
+    xl = xd + 2.9
+    a.beam("Lanterne_Fer", (xl, yd, 7.9), (xl, yd + 1.4, 7.9), 0.18, 0.18)
+    a.beam("Lanterne_Fer", (xl, yd, 6.9), (xl, yd + 1.0, 7.9), 0.12, 0.12, up=X)
+    a.box("Lanterne_Lumiere", (xl, yd + 1.3, 6.8), (0.7, 0.7, 1.0))
+    a.cyl("Lanterne_Fer", (xl, yd + 1.3, 7.55), Z, 0.6, 0.05, 0.6, 4, phase=math.pi / 4)
+    a.box("Lanterne_Fer", (xl, yd + 1.3, 6.25), (0.8, 0.8, 0.15))
+
+    # Enseigne (option) : potence en fer forgé et panneau peint, visible de la rue.
+    xe = W / 2 - 1.0
+    a.beam("Enseigne_Fer", (xe, yd, 8.2), (xe, yd + 3.0, 8.2), 0.2, 0.2)
+    a.beam("Enseigne_Fer", (xe, yd, 6.9), (xe, yd + 1.8, 8.2), 0.14, 0.14, up=X)
+    a.ico("Enseigne_Fer", (xe, yd + 3.05, 8.2), 0.2, 1)
+    for k in (0.9, 2.6):
+        a.beam("Enseigne_Fer", (xe, yd + k, 8.2), (xe, yd + k, 7.6), 0.08, 0.08, up=X)
+    a.fbox("Enseigne_Volet", (xe, yd + 1.75, 6.75), Vector((1, 0, 0)), 2.2, 0.2, 1.7)
+    a.fbox("Enseigne_Fer", (xe, yd + 1.75, 6.75), Vector((1, 0, 0)), 2.4, 0.12, 1.9)
+    a.ico("Enseigne_Laiton", (xe + 0.18, yd + 1.75, 6.75), 0.45, 1, (0.4, 1, 1))
+    a.ico("Enseigne_Laiton", (xe - 0.18, yd + 1.75, 6.75), 0.45, 1, (0.4, 1, 1))
 
     a.marker((0, D / 2 + 1.2, 0.2))
     return a
@@ -593,6 +683,195 @@ def porte_arche() -> Asset:
     a.box(f"{g}_Ombre", (0, yt + 0.1, 20.4), (0.8, 0.2, 1.6))
     a.box(f"{g}_MurSombre", (0, yb + 0.3, 11.5), (24, 0.6, 2.4))
     a.marker((0, T / 2 + 3, 0.2))
+    return a
+
+
+def tour_rempart() -> Asset:
+    """Tour en fer à cheval collée à la face extérieure (+Y) de la muraille, toit en poivrière."""
+    H, T = WALL_H, WALL_T
+    a = Asset("Tour_Rempart", (24.0, H + 42.0, 24.0))
+    g = "Tour"
+    yc = T / 2 + 6.5
+    c0 = Vector((0, yc, 0))
+    R = 11.0
+    a.cyl(f"{g}_Muraille", c0 + Z * ((H + 13) / 2), Z, R, R, H + 13, 24)
+    a.cyl(f"{g}_Muraille", c0 + Z * 10, Z, R + 3, R, 20, 24)
+    for z, h in ((20.6, 1.2), (34.0, 1.4), (67.0, 1.4)):
+        a.cyl(f"{g}_MurSombre", c0 + Z * z, Z, R + (0.9 if z > 21 else 0.6), R + (0.9 if z > 21 else 0.6), h, 24)
+    for ang in (-70, -35, 0, 35, 70):
+        th = math.radians(ang)
+        n = Vector((math.sin(th), math.cos(th), 0))
+        for z in (48.0, 82.0) if ang % 70 else (42.0, 58.0, 90.0):
+            a.fbox(f"{g}_MurSombre", c0 + n * (R - 0.05) + Z * z, n, 2.4, 0.4, 8.0)
+            a.fbox(f"{g}_Ombre", c0 + n * (R + 0.15) + Z * z, n, 0.8, 0.2, 6.2)
+    # Mâchicoulis, chemise crénelée, toit en poivrière.
+    for k in range(24):
+        th = 2 * math.pi * k / 24
+        n = Vector((math.sin(th), math.cos(th), 0))
+        t = Z.cross(n)
+        p = c0 + n * R + Z * (H + 6)
+        a.hull(f"{g}_MurSombre", [p + t * dt + n * dn + Z * dz for dt in (-0.6, 0.6)
+                                  for dn, dz in ((-0.2, 0), (-0.2, 5), (1.6, 5), (1.6, 3.4))])
+    a.cyl(f"{g}_Muraille", c0 + Z * (H + 12.5), Z, R + 1.6, R + 1.6, 3.0, 24)
+    a.cyl(f"{g}_MurSombre", c0 + Z * (H + 14.15), Z, R + 1.9, R + 1.9, 0.3, 24)
+    for k in range(16):
+        th = 2 * math.pi * (k + 0.5) / 16
+        n = Vector((math.sin(th), math.cos(th), 0))
+        a.fbox(f"{g}_Muraille", c0 + n * (R + 0.9) + Z * (H + 15.6), n, 2.6, 1.4, 2.6)
+    a.cyl(f"{g}_Ardoise", c0 + Z * (H + 28.5), Z, R + 0.6, 0.0, 30.0, 24)
+    a.cyl(f"{g}_MurSombre", c0 + Z * (H + 13.6), Z, R + 0.7, R + 0.7, 0.4, 24)
+    for k in range(4):
+        th = 2 * math.pi * k / 4 + math.pi / 4
+        n = Vector((math.sin(th), math.cos(th), 0))
+        p = c0 + n * (R * 0.55) + Z * (H + 21.5)
+        a.fbox(f"{g}_Bois", p, n, 2.0, 2.4, 2.6)
+        lancet(a, f"{g}_Ombre", p + n * 1.25 + Z * -1.0, n, 0.9, 1.4)
+        t = Z.cross(n)
+        for sgn in (-1, 1):
+            a.hull(f"{g}_Ardoise", [p + n * dn + t * dt + Z * dz for dn in (-1.6, 1.6)
+                                    for dt, dz in ((0, 2.6), (sgn * 1.4, 1.0), (0, 2.9), (sgn * 1.4, 1.3))])
+    a.cyl(f"{g}_Fer", c0 + Z * (H + 46.0), Z, 0.15, 0.15, 6.0, 6)
+    a.ico(f"{g}_Laiton", c0 + Z * (H + 44.2), 0.6, 1)
+    a.hull(f"{g}_Toile", [c0 + Vector((x, dy, z)) for dy in (-0.05, 0.05)
+                          for x, z in ((0.1, H + 48.6), (0.1, H + 46.4), (4.6, H + 47.6))])
+    a.marker(c0 + Vector((0, R + 4, 0.2)))
+    return a
+
+
+def banniere() -> Asset:
+    """Bannière accrochée à la muraille. Origine : milieu de la hampe ; l'étoffe pend vers -Z, l'avant vers +Y."""
+    a = Asset("Banniere", (12.0, 33.0, 2.0))
+    g = "Banniere"
+    w, hs, hp = 10.0, 26.0, 32.0
+    a.hull(f"{g}_Toile", [(x, y, z) for y in (-0.1, 0.1) for x, z in ((-w / 2, 0), (w / 2, 0), (w / 2, -hs), (-w / 2, -hs), (0, -hp))])
+    for sx in (-1, 1):
+        a.beam(f"{g}_Laiton", (sx * (w / 2 - 0.3), 0.2, -0.2), (sx * (w / 2 - 0.3), 0.2, -hs), 0.35, 0.12, up=Y)
+        a.beam(f"{g}_Laiton", (sx * (w / 2 - 0.3), 0.2, -hs), (0, 0.2, -hp + 0.6), 0.35, 0.12, up=Y)
+    a.beam(f"{g}_Laiton", (-w / 2, 0.2, -1.2), (w / 2, 0.2, -1.2), 0.35, 0.12, up=Y)
+    # Emblème (original) : tour crénelée sous deux épées croisées.
+    ye = 0.22
+    a.box(f"{g}_Toile2", (0, ye, -14.0), (3.4, 0.12, 6.0))
+    for k in (-1, 0, 1):
+        a.box(f"{g}_Toile2", (k * 1.2, ye, -10.5), (0.8, 0.12, 1.0))
+    a.box(f"{g}_Toile2", (0, ye, -17.6), (5.4, 0.12, 1.2))
+    for sx in (-1, 1):
+        a.beam(f"{g}_Toile2", (sx * 3.2, ye, -5.0), (-sx * 3.2, ye, -9.4), 0.45, 0.12, up=Y)
+        a.beam(f"{g}_Toile2", (sx * 2.2, ye, -5.0), (sx * 3.4, ye, -6.6), 0.35, 0.12, up=Y)
+    a.cyl(f"{g}_Fer", (0, 0, 0.4), X, 0.25, 0.25, w + 1.6, 8)
+    for sx in (-1, 1):
+        a.ico(f"{g}_Laiton", (sx * (w / 2 + 1.0), 0, 0.4), 0.45, 1)
+        a.beam(f"{g}_Fer", (sx * (w / 2 - 1.0), -1.4, 0.4), (sx * (w / 2 - 1.0), 0, 0.4), 0.25, 0.25)
+    a.marker((0, 1.2, -hp - 0.5))
+    return a
+
+
+# Accessoires de rue ---------------------------------------------------------------------------
+
+
+def lanterne_rue() -> Asset:
+    a = Asset("Lanterne_Rue", (2.0, 12.6, 3.4))
+    g = "Lanterne"
+    a.cyl(f"{g}_PierreSombre", (0, 0, 0.4), Z, 0.75, 0.6, 0.8, 8)
+    a.cyl(f"{g}_Fer", (0, 0, 6.0), Z, 0.24, 0.16, 10.6, 8)
+    for z in (1.2, 4.0, 10.9):
+        a.cyl(f"{g}_Fer", (0, 0, z), Z, 0.36, 0.36, 0.25, 8)
+    a.beam(f"{g}_Fer", (0, 0, 11.0), (0, 1.6, 11.0), 0.18, 0.18)
+    a.beam(f"{g}_Fer", (0, 0, 9.8), (0, 1.1, 11.0), 0.12, 0.12, up=X)
+    a.ico(f"{g}_Fer", (0, 0, 11.4), 0.3, 1)
+    a.box(f"{g}_Lumiere", (0, 1.6, 10.0), (0.8, 0.8, 1.1))
+    for dx in (-0.42, 0.42):
+        for dy in (-0.42, 0.42):
+            a.box(f"{g}_Fer", (dx, 1.6 + dy, 10.0), (0.1, 0.1, 1.15))
+    a.cyl(f"{g}_Fer", (0, 1.6, 10.85), Z, 0.7, 0.05, 0.7, 4, phase=math.pi / 4)
+    a.box(f"{g}_Fer", (0, 1.6, 9.4), (0.95, 0.95, 0.15))
+    a.marker((0, 2.4, 0.2))
+    return a
+
+
+def tonneau(a: Asset, key_wood: str, key_iron: str, c, axis=Z, r=0.85, h=2.2):
+    c, axis = V(c), V(axis)
+    a.cyl(key_wood, c - axis * (h / 4), axis, r, r * 1.12, h / 2, 12)
+    a.cyl(key_wood, c + axis * (h / 4), axis, r * 1.12, r, h / 2, 12)
+    for t in (-0.38, 0.38):
+        a.cyl(key_iron, c + axis * (t * h), axis, r * 1.09, r * 1.09, 0.14, 12)
+
+
+def tonneaux() -> Asset:
+    a = Asset("Tonneaux", (4.6, 2.4, 4.2))
+    g = "Tonneaux"
+    tonneau(a, f"{g}_Caisse", f"{g}_Fer", (-1.1, 0.4, 1.1))
+    tonneau(a, f"{g}_Caisse", f"{g}_Fer", (0.9, 0.7, 1.1))
+    tonneau(a, f"{g}_Caisse", f"{g}_Fer", (0.0, -1.2, 0.95), axis=X, r=0.8, h=2.0)
+    a.ico(f"{g}_Toile2", (1.9, -1.0, 0.55), 0.7, 1, (1.0, 0.8, 0.8))
+    a.marker((0, 2.4, 0.2))
+    return a
+
+
+def caisse(a: Asset, g: str, c, s):
+    c = V(c)
+    a.box(f"{g}_Caisse", c, (s, s, s))
+    h = s / 2 + 0.05
+    for dx in (-1, 1):
+        for dy in (-1, 1):
+            a.box(f"{g}_Bois", c + Vector((dx * h, dy * h, 0)), (0.2, 0.2, s + 0.1))
+    for dz in (-1, 1):
+        for dx in (-1, 1):
+            a.box(f"{g}_Bois", c + Vector((dx * h, 0, dz * h)), (0.2, s + 0.1, 0.2))
+        for dy in (-1, 1):
+            a.box(f"{g}_Bois", c + Vector((0, dy * h, dz * h)), (s + 0.1, 0.2, 0.2))
+
+
+def caisses() -> Asset:
+    a = Asset("Caisses", (5.0, 4.0, 4.0))
+    g = "Caisses"
+    caisse(a, g, (-1.1, 0, 1.0), 2.0)
+    caisse(a, g, (1.0, 0.3, 0.9), 1.8)
+    caisse(a, g, (-0.8, 0.1, 2.85), 1.6)
+    for dx in (-0.4, 0.4):
+        for dy in (-0.4, 0.4):
+            a.ico(f"{g}_Fruits", (1.0 + dx, 0.3 + dy, 1.95), 0.38, 1)
+    a.marker((0, 2.4, 0.2))
+    return a
+
+
+def charrette() -> Asset:
+    a = Asset("Charrette", (5.2, 3.6, 9.5))
+    g = "Charrette"
+    a.box(f"{g}_Caisse", (0, 0, 1.9), (3.6, 4.6, 0.3))
+    for sx in (-1, 1):
+        a.box(f"{g}_Caisse", (sx * 1.75, 0, 2.5), (0.2, 4.6, 1.0))
+        a.beam(f"{g}_Bois", (sx * 0.9, -2.2, 1.85), (sx * 0.7, -6.4, 1.0), 0.3, 0.3)
+        a.cyl(f"{g}_Bois", (sx * 2.2, 0.4, 1.4), X, 1.35, 1.35, 0.3, 16)
+        a.cyl(f"{g}_Fer", (sx * 2.2, 0.4, 1.4), X, 1.45, 1.45, 0.2, 16)
+        a.cyl(f"{g}_Fer", (sx * 2.35, 0.4, 1.4), X, 0.35, 0.35, 0.5, 8)
+    for sy in (-1, 1):
+        a.box(f"{g}_Caisse", (0, sy * 2.25, 2.5), (3.6, 0.2, 1.0))
+    a.cyl(f"{g}_Fer", (0, 0.4, 1.4), X, 0.18, 0.18, 4.6, 6)
+    a.ico(f"{g}_Foin", (0, 0.4, 2.6), 1.9, 2, (0.95, 1.2, 0.6))
+    a.ico(f"{g}_Toile2", (0.8, -1.4, 2.7), 0.7, 1, (1, 0.8, 1.2))
+    a.ico(f"{g}_Toile2", (-0.7, -1.2, 2.6), 0.65, 1, (1, 0.8, 1.2))
+    a.marker((0, 3.6, 0.2))
+    return a
+
+
+def puits() -> Asset:
+    a = Asset("Puits", (6.4, 7.8, 6.4))
+    g = "Puits"
+    for k in range(12):
+        th = 2 * math.pi * k / 12
+        n = Vector((math.cos(th), math.sin(th), 0))
+        a.fbox(f"{g}_PierreSombre", n * 2.3 + Z * 1.2, n, 1.35, 0.8, 2.4)
+    a.cyl(f"{g}_Pierre", (0, 0, 2.5), Z, 2.85, 2.85, 0.25, 12)
+    a.cyl(f"{g}_Ombre", (0, 0, 1.6), Z, 1.95, 1.95, 0.2, 12)
+    for sx in (-1, 1):
+        a.box(f"{g}_Bois", (sx * 2.3, 0, 3.6), (0.45, 0.45, 4.8))
+    a.cyl(f"{g}_Bois", (0, 0, 5.0), X, 0.35, 0.35, 4.9, 8)
+    a.beam(f"{g}_Bois", (2.5, 0, 5.0), (2.5, 0.9, 4.4), 0.15, 0.15, up=X)
+    a.beam(f"{g}_Ombre", (0.4, 0, 4.7), (0.4, 0, 3.2), 0.08, 0.08, up=Y)
+    tonneau(a, f"{g}_Caisse", f"{g}_Fer", (0.4, 0, 2.95), r=0.4, h=0.7)
+    for s in (-1, 1):
+        a.hull(f"{g}_Toit", [(x, y, z) for x in (-3.0, 3.0) for y, z in ((0, 7.4), (s * 2.4, 5.6), (0, 7.7), (s * 2.4, 5.9))])
+    a.marker((0, 3.6, 0.2))
     return a
 
 
@@ -902,6 +1181,13 @@ def build_all() -> list[Asset]:
         arbre_sapin(),
         etal(),
         fontaine(),
+        tour_rempart(),
+        banniere(),
+        lanterne_rue(),
+        tonneaux(),
+        caisses(),
+        charrette(),
+        puits(),
     ]
     return assets
 
@@ -1028,6 +1314,14 @@ def main():
         import showcase  # noqa: E402  (tools/decor/showcase.py)
 
         showcase.render_all(by_name, RENDERS, material)
+    if DISTRICT:
+        import render_district  # noqa: E402
+
+        if not RENDERS:
+            import showcase  # noqa: E402
+
+            showcase._material = material
+        render_district.render_district(by_name, DISTRICT)
     if BLEND:
         bpy.ops.wm.save_as_mainfile(filepath=BLEND)
     print("OK", len(assets), "modèles")

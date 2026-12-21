@@ -5,8 +5,8 @@
 -- modèles importés dans ServerStorage/DecorHautepierre (un Model par FBX, nom du fichier sans « .fbx »).
 -- Ce module clone ces MeshParts, les pose et les étire d'après Mission01DecorManifest (centre et taille
 -- de chaque objet en studs) : l'échelle choisie à l'import n'a donc pas d'importance, ni la position
--- des modèles dans le dossier. S'il manque le dossier ou un modèle, Decor.place renvoie nil et la
--- carte garde ses blocs (Mission01District).
+-- des modèles dans le dossier. S'il manque le dossier ou un modèle (ou s'il vient d'une ancienne
+-- version, sans « Repere_V2 »), Decor.place renvoie nil et la carte garde ses blocs.
 
 local ServerStorage = game:GetService("ServerStorage")
 
@@ -15,7 +15,8 @@ local Manifest = require(script.Parent.Mission01DecorManifest)
 local Decor = {}
 
 local FOLDER = "DecorHautepierre"
-local MARKER = "Repere_Avant"
+-- Repère de l'avant ; son nom porte la version des modèles (un ancien import est ignoré).
+local MARKER = "Repere_V2"
 
 export type Options = {
 	colors: { [string]: Color3 }?, -- couleur par rôle (Enduit, Toit, Bois…)
@@ -41,8 +42,12 @@ local ROLES: { [string]: Role } = {
 	Toile = { material = Enum.Material.Fabric, color = C(196, 72, 58), collide = false },
 	Toile2 = { material = Enum.Material.Fabric, color = C(232, 218, 186), collide = false },
 	Fruits = { material = Enum.Material.SmoothPlastic, color = C(222, 128, 48), collide = false },
-	Muraille = { material = Enum.Material.Concrete, color = C(198, 194, 184), collide = true },
-	MurSombre = { material = Enum.Material.Concrete, color = C(166, 162, 152), collide = true },
+	Fleurs = { material = Enum.Material.SmoothPlastic, color = C(196, 70, 84), collide = false },
+	Lumiere = { material = Enum.Material.Neon, color = C(255, 190, 110), collide = false },
+	Caisse = { material = Enum.Material.WoodPlanks, color = C(156, 116, 74), collide = false },
+	Foin = { material = Enum.Material.Grass, color = C(214, 186, 96), collide = false },
+	Muraille = { material = Enum.Material.Limestone, color = C(206, 200, 186), collide = true },
+	MurSombre = { material = Enum.Material.Limestone, color = C(168, 162, 150), collide = true },
 	Ardoise = { material = Enum.Material.Slate, color = C(110, 112, 118), collide = true },
 	Fer = { material = Enum.Material.Metal, color = C(58, 60, 64), collide = false },
 	Laiton = { material = Enum.Material.Metal, color = C(176, 140, 64), collide = false },
@@ -96,7 +101,7 @@ local function worldBounds(parts: { MeshPart }): (Vector3, Vector3)
 end
 
 -- Prépare un modèle importé : retrouve ses MeshParts et la rotation (quart de tour) que l'import a
--- pu lui donner, grâce au repère « Repere_Avant » posé à l'avant du modèle dans Blender.
+-- pu lui donner, grâce au repère « Repere_V2 » posé à l'avant du modèle dans Blender.
 local function prepare(name: string): Template | false
 	local entry = Manifest[name]
 	local f = folder()
@@ -122,7 +127,11 @@ local function prepare(name: string): Template | false
 	-- Quart de tour éventuel entre le repère Blender et le modèle importé.
 	local yaw = CFrame.identity
 	local marker = meshes[MARKER]
-	if marker then
+	if not marker then
+		warn(`[Mission01] décor : « {name} » vient d'une ancienne version des modèles, réimporte son FBX`)
+		return false
+	end
+	do
 		local lo, hi = worldBounds(all)
 		local imported = (marker.Position - (lo + hi) / 2) * Vector3.new(1, 0, 1)
 		local expected: Vector3 = vec(entry.center)

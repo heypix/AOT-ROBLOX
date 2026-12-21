@@ -64,6 +64,20 @@ local TIMBER = {
 	Color3.fromRGB(92, 64, 44),
 	Color3.fromRGB(58, 42, 32),
 }
+local FLOWERS = {
+	Color3.fromRGB(206, 64, 78),
+	Color3.fromRGB(232, 120, 150),
+	Color3.fromRGB(240, 196, 70),
+	Color3.fromRGB(214, 96, 44),
+	Color3.fromRGB(170, 90, 190),
+	Color3.fromRGB(245, 240, 230),
+}
+local BANNERS = {
+	Color3.fromRGB(140, 28, 32),
+	Color3.fromRGB(34, 64, 120),
+	Color3.fromRGB(140, 28, 32),
+	Color3.fromRGB(46, 92, 60),
+}
 local SHUTTER = {
 	Color3.fromRGB(62, 96, 84),
 	Color3.fromRGB(70, 84, 118),
@@ -218,6 +232,12 @@ local function houseMesh(parent: Instance, h: { number }): boolean
 	end
 	local plaster = PLASTER[h[8] + 1]
 	local roof = ROOF[h[9] + 1]
+	-- Variantes stables tirées de la position : lanterne, enseigne, oriel, fleurs.
+	local hash = math.floor(math.abs(h[1] * 7.13 + h[2] * 3.71))
+	local wide = h[4] >= 15.5
+	local lantern = hash % 3 == 0
+	local sign = if wide then hash % 5 < 2 else hash % 7 == 0
+	local oriel = floors >= 3 and hash % 4 == 1
 	return decor(name, parent, L(h[1], 0, h[2], math.rad(h[3])), V(h[4] / size.X, floors / storeys, h[5] / size.Z), {
 		colors = {
 			Enduit = plaster,
@@ -226,8 +246,15 @@ local function houseMesh(parent: Instance, h: { number }): boolean
 			Faitage = roof:Lerp(Color3.new(0, 0, 0), 0.25),
 			Bois = TIMBER[h[10] + 1],
 			Volet = SHUTTER[(h[8] + h[9] + h[10]) % #SHUTTER + 1],
+			Fleurs = FLOWERS[hash % #FLOWERS + 1],
 		},
-		skip = { Cheminee = h[11] ~= 1, Lucarne = h[12] ~= 1 },
+		skip = {
+			Cheminee = h[11] ~= 1,
+			Lucarne = h[12] ~= 1,
+			Lanterne = not lantern,
+			Enseigne = not sign,
+			Oriel = not oriel,
+		},
 	})
 end
 
@@ -379,7 +406,7 @@ local function wallSlab(parent: Instance, base: CFrame, length: number, opts: { 
 	local h = H - bottom
 	local meshName = if bottom > 0
 		then "Porte_Arche"
-		elseif opts.buttress then "Rempart_Contrefort"
+		elseif opts.buttress and not opts.tower then "Rempart_Contrefort"
 		else "Rempart_Troncon"
 	local size = meshSize(meshName)
 	local meshed = size ~= nil
@@ -476,11 +503,27 @@ local function buildArcWall(parent: Instance)
 			local a = sign * (a0 + step / 2)
 			local pos = V(CX + math.cos(a) * mid, 0, math.sin(a) * mid)
 			local length = 2 * (R + T) * math.sin(step / 2) + 1.5
-			wallSlab(m, L(pos.X, 0, pos.Z, -(a + math.pi / 2)), length, {
+			local base = L(pos.X, 0, pos.Z, -(a + math.pi / 2))
+			local tower = i > 0 and i % 4 == 0
+			wallSlab(m, base, length, {
 				buttress = i > 0 and i % 2 == 0,
 				pilaster = i % 3 == 0,
 				cannon = i % 2 == 1,
+				tower = tower,
 			})
+			if tower then
+				-- Tour ronde à toit en poivrière, en saillie sur la face extérieure.
+				decor("Tour_Rempart", m, base * F(-length / 2, 0, 0), V(1, H / 100, 1))
+			elseif i % 4 == 2 then
+				-- Bannière sur la face intérieure, tournée vers le district.
+				decor(
+					"Banniere",
+					m,
+					base * F(0, H - 6, T / 2 + 1.5) * CFrame.Angles(0, math.pi, 0),
+					nil,
+					{ collide = false, colors = { Toile = BANNERS[(i // 4) % #BANNERS + 1] } }
+				)
+			end
 		end
 	end
 	-- Linteau au-dessus de la porte de l'Est (les tours sont posées par la mission).
@@ -555,6 +598,15 @@ local function buildMainWall(parent: Instance)
 				end
 			end
 			ghost = false
+			if meshed and inDistrict and i % 2 == 1 then
+				decor(
+					"Banniere",
+					m,
+					base * F(0, H - 6, -depth / 2 - 1.5),
+					nil,
+					{ collide = false, colors = { Toile = BANNERS[(i // 2) % #BANNERS + 1] } }
+				)
+			end
 			-- Canons tournés vers l'extérieur, hors du district (le rempart au-dessus de lui reste dégagé).
 			if not inDistrict and i % 2 == 1 then
 				cannon(m, base * F(0, H + 0.4, 0))
@@ -895,6 +947,160 @@ local function buildCountryside(parent: Instance)
 	end
 end
 
+-- Vie des rues (modèles Blender seulement) : réverbères, tonneaux, caisses, charrettes, puits,
+-- arbres le long du canal. Purement visuels (aucune collision) : rien ne gêne la mission.
+
+local CELL = 40
+type Footprint = { x: number, z: number, yaw: number, w: number, d: number }
+
+-- Emprises au sol (maisons et grands décors), rangées par cases pour tester vite un emplacement.
+local function footprints(): { [number]: { Footprint } }
+	local grid: { [number]: { Footprint } } = {}
+	local function add(f: Footprint)
+		local r = math.sqrt(f.w * f.w + f.d * f.d) / 2 + 4
+		for cx = math.floor((f.x - r) / CELL), math.floor((f.x + r) / CELL) do
+			for cz = math.floor((f.z - r) / CELL), math.floor((f.z + r) / CELL) do
+				local key = cx * 4096 + cz
+				local list = grid[key]
+				if not list then
+					list = {}
+					grid[key] = list
+				end
+				table.insert(list, f)
+			end
+		end
+	end
+	for _, h in Layout do
+		add({ x = h[1], z = h[2], yaw = math.rad(h[3]), w = h[4] + 1.4, d = h[5] + 1.4 })
+	end
+	local belfry: Vector3 = G.belfry
+	add({ x = belfry.X, z = belfry.Z, yaw = 0, w = 30, d = 30 })
+	add({ x = -80, z = 70, yaw = 0, w = 20, d = 20 }) -- fontaine
+	add({ x = 90, z = 92, yaw = 0, w = 132, d = 10 }) -- étals du marché
+	add({ x = (G.canal[1] + G.canal[2]) / 2, z = 0, yaw = 0, w = G.canal[2] - G.canal[1] + 4, d = 2 * R })
+	return grid
+end
+
+local function isFree(
+	grid: { [number]: { Footprint } },
+	x: number,
+	z: number,
+	margin: number,
+	onAvenue: boolean?
+): boolean
+	-- Dans les murs du district, hors de l'avenue (convoi, figurants) sauf ses bords.
+	if (x - CX) ^ 2 + z * z > (R - 14) ^ 2 or x < MAIN_FACE + 14 or (math.abs(z) < 31 and not onAvenue) then
+		return false
+	end
+	local list = grid[math.floor(x / CELL) * 4096 + math.floor(z / CELL)]
+	if not list then
+		return true
+	end
+	for _, f in list do
+		local dx, dz = x - f.x, z - f.z
+		local c, s = math.cos(f.yaw), math.sin(f.yaw)
+		local lx = dx * c - dz * s
+		local lz = dx * s + dz * c
+		if math.abs(lx) < f.w / 2 + margin and math.abs(lz) < f.d / 2 + margin then
+			return false
+		end
+	end
+	return true
+end
+
+-- Angle de lacet pour que l'avant d'un modèle (-Z local) regarde le point (tx, tz).
+local function facing(x: number, z: number, tx: number, tz: number): number
+	return math.atan2(-(tx - x), -(tz - z))
+end
+
+local function buildStreetProps(parent: Instance)
+	if not (useMeshes and meshSize("Lanterne_Rue")) then
+		return
+	end
+	local m = model("Vie des rues", parent)
+	local grid = footprints()
+	local quiet = { collide = false }
+	-- Réverbères le long de la grande avenue (bras tourné vers la chaussée).
+	local x0, x1 = G.canal[1], G.canal[2]
+	local x = MAIN_FACE + 40
+	while x < CX + R - 40 do
+		if x < x0 - 14 or x > x1 + 14 then
+			for _, sz in { -1, 1 } do
+				if isFree(grid, x, sz * 26.5, 0.6, true) then
+					decor("Lanterne_Rue", m, L(x, 0, sz * 26.5, if sz > 0 then 0 else math.pi), nil, quiet)
+				end
+			end
+		end
+		x += 38
+	end
+	-- Réverbères des rues en anneau, du côté libre de la chaussée.
+	for _, ring in { 250, 468 } do
+		local steps = math.floor(2 * math.pi * ring / 46)
+		for k = 0, steps - 1 do
+			local a = 2 * math.pi * k / steps
+			for _, r in { ring + 6, ring - 6 } do
+				local px, pz = CX + math.cos(a) * r, math.sin(a) * r
+				if isFree(grid, px, pz, 1.2) then
+					local tx, tz = CX + math.cos(a) * ring, math.sin(a) * ring
+					decor("Lanterne_Rue", m, L(px, 0, pz, facing(px, pz, tx, tz)), nil, quiet)
+					break
+				end
+			end
+		end
+	end
+	-- Tonneaux, caisses et charrettes devant les maisons.
+	for _, h in Layout do
+		local hash = math.floor(math.abs(h[1] * 5.31 + h[2] * 9.17))
+		local name = if hash % 9 == 0
+			then "Tonneaux"
+			elseif hash % 9 == 4 then "Caisses"
+			elseif hash % 47 == 7 then "Charrette"
+			else nil
+		if not name then
+			continue
+		end
+		local yaw = math.rad(h[3])
+		local depth = if name == "Charrette" then 5.5 else 2.6
+		local spot = L(h[1], 0, h[2], yaw) * F(h[4] / 2 - 2.2, 0, -(h[5] / 2 + depth))
+		local p = origin:PointToObjectSpace(spot.Position)
+		if isFree(grid, p.X, p.Z, if name == "Charrette" then 2.5 else 1.0) then
+			decor(name, m, spot * CFrame.Angles(0, if name == "Charrette" then math.pi / 2 else 0, 0), nil, quiet)
+		end
+	end
+	-- Puits et charrettes des places.
+	for _, spot in { V(-185, 0, -72), V(-185, 0, 72), V(25, 0, 46), V(165, 0, 46) } do
+		local name = if spot.X < 0 then "Puits" else "Charrette"
+		if isFree(grid, spot.X, spot.Z, 2) then
+			decor(name, m, L(spot.X, 0, spot.Z, spot.X * 0.01), nil, quiet)
+		end
+	end
+	-- Arbres le long des quais du canal.
+	local cx = (x0 + x1) / 2
+	local reach = math.sqrt(R * R - (cx - CX) ^ 2) - 30
+	local tree = meshSize("Arbre_Feuillu")
+	if tree then
+		local z = -reach
+		while z < reach do
+			for _, tx in { x0 - 7, x1 + 7 } do
+				local nearBridge = false
+				for _, ring in { 250, 468 } do
+					local dz = math.sqrt(math.max(0, ring * ring - (cx - CX) ^ 2))
+					if math.abs(math.abs(z) - dz) < 16 then
+						nearBridge = true
+					end
+				end
+				if not nearBridge and isFree(grid, tx, z, 3) then
+					local k = (13 + (math.floor(math.abs(z)) % 4)) * 1.25 / tree.Y
+					decor("Arbre_Feuillu", m, L(tx, 0, z, z * 0.13), V(k, k, k), {
+						colors = { Feuillage = Color3.fromRGB(76 + math.floor(math.abs(z)) % 24, 112, 58) },
+					})
+				end
+			end
+			z += 26
+		end
+	end
+end
+
 -- Point d'entrée ----------------------------------------------------------------------------
 
 -- Construit le district entier (non parenté) et le renvoie. Peut céder la main (task.wait).
@@ -915,6 +1121,7 @@ function District.build(sectorOrigin: CFrame): Model
 	buildCanal(root)
 	buildMarket(root)
 	buildCountryside(root)
+	buildStreetProps(root)
 	-- Maisons, rangées par îlots (secteurs d'angle autour du centre) pour garder l'arbre lisible.
 	local blocks: { [number]: Model } = {}
 	local detailed: boolean = G.detailed

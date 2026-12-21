@@ -129,14 +129,19 @@ def wall_line(by_name, x, y0, y1, cannons=True):
     n = int((y1 - y0) / 34)
     for i in range(n):
         y = y0 + 17 + i * 34
-        asset = "Rempart_Contrefort" if i % 2 == 0 else "Rempart_Troncon"
+        tower = i % 4 == 0
+        asset = "Rempart_Contrefort" if i % 2 == 0 and not tower else "Rempart_Troncon"
         place(by_name, asset, (x, y, 0), -math.pi / 2)
+        if tower:
+            place(by_name, "Tour_Rempart", (x, y - 17, 0), -math.pi / 2)
+        elif i % 4 == 2:
+            place(by_name, "Banniere", (x - 16.5, y, 94), math.pi / 2, colors={"Toile": (140, 28, 32)})
         if cannons and i % 2 == 1:
             place(by_name, "Canon", (x + 3, y, 100.4), -math.pi / 2)
 
 
 def render(scene, path):
-    scene.render.filepath = path
+    scene.render.filepath = os.path.abspath(path)
     bpy.ops.render.render(write_still=True)
     print("  aperçu :", path)
 
@@ -161,6 +166,13 @@ def render_all(by_name, out_dir, material_fn):
     for i in range(3):
         place(by_name, "Etal", (-110 + i * 12, -6, 0), 0, colors={"Toile": CANVAS[i], "Fruits": (210, 90 + i * 40, 50)})
     place(by_name, "Arbre_Feuillu", (20, 8, 0), 0.4)
+    for k in range(6):
+        for side in (-1, 1):
+            place(by_name, "Lanterne_Rue", (-150 + k * 36, side * 11, 0), 0 if side < 0 else math.pi)
+    place(by_name, "Tonneaux", (-128, 12, 0), 0.3)
+    place(by_name, "Caisses", (-58, -11.5, 0), 0.1)
+    place(by_name, "Charrette", (-15, 10, 0), 1.4)
+    place(by_name, "Puits", (-90, 8, 0))
     place(by_name, "Arbre_Feuillu", (-75, -10, 0), 1.2, (0.9, 0.9, 0.9))
     wall_line(by_name, 130, -255, 255)
     place(by_name, "Beffroi", (90, -95, 0))
@@ -186,12 +198,13 @@ def render_all(by_name, out_dir, material_fn):
     fresh(scene, "Vitrine_Catalogue")
     ground(4000, 0, (150, 138, 118), "Paves")
     small = ["Maison_2E_Etroite", "Maison_2E_Large", "Maison_3E_Etroite", "Maison_3E_Large",
-             "Maison_4E_Etroite", "Maison_4E_Large", "Canon", "Etal", "Fontaine", "Arbre_Feuillu", "Arbre_Sapin"]
+             "Maison_4E_Etroite", "Maison_4E_Large", "Canon", "Etal", "Fontaine", "Arbre_Feuillu", "Arbre_Sapin",
+             "Lanterne_Rue", "Tonneaux", "Caisses", "Charrette", "Puits"]
     x = -150
     for i, name in enumerate(small):
         colors = {"Enduit": PLASTER[i % 6], "EnduitBas": lerp(PLASTER[i % 6], (140, 128, 115), 0.18), "Toit": ROOF[i % 6]}
         place(by_name, name, (x, 0, 0), 0, colors=colors)
-        x += {"Maison_2E_Large": 27, "Maison_3E_Large": 27, "Maison_4E_Large": 27}.get(name, 20)
+        x += {"Maison_2E_Large": 27, "Maison_3E_Large": 27, "Maison_4E_Large": 27}.get(name, 20 if i < 11 else 9)
     place(by_name, "Pont_Petit", (-120, -45, 0))
     place(by_name, "Pont_Large", (-60, -60, 0))
     place(by_name, "Porte_Arche", (10, -60, 0))
@@ -199,5 +212,7 @@ def render_all(by_name, out_dir, material_fn):
     place(by_name, "Rempart_Contrefort", (110, -60, 0))
     place(by_name, "TourDeGuet", (160, -60, -100))
     place(by_name, "Beffroi", (215, -60, 0))
+    place(by_name, "Tour_Rempart", (110, -60, 0))
+    place(by_name, "Banniere", (70, -60 + 16.5, 94), 0, colors={"Toile": (34, 64, 120)})
     camera(scene, (10, 260, 120), (30, -30, 30), lens=26)
     render(scene, os.path.join(out_dir, "apercu-catalogue.png"))

@@ -23,6 +23,7 @@ local renderConn: RBXScriptConnection? = nil
 local extras: { (t: number) -> () } = {}
 local tint: ColorCorrectionEffect? = nil
 local savedLighting: { [string]: any }? = nil
+local lightFx: { Instance } = {} -- éclat, rayons du soleil, atmosphère créés pour la mission
 local rng = Random.new()
 
 local function getFolder(): Folder
@@ -313,7 +314,33 @@ function Ambient.setMood(mood: "peace" | "chaos" | "dusk" | "none")
 			Density = if atmosphere then atmosphere.Density else nil,
 			Color = if atmosphere then atmosphere.Color else nil,
 			Decay = if atmosphere then atmosphere.Decay else nil,
+			Haze = if atmosphere then atmosphere.Haze else nil,
+			Glare = if atmosphere then atmosphere.Glare else nil,
 		}
+	end
+	-- Lumière du district : brume dorée, léger éclat sur les lanternes, rayons du soleil.
+	if #lightFx == 0 then
+		if not atmosphere then
+			local created = Instance.new("Atmosphere")
+			created.Name = "Mission01_Atmosphère"
+			created.Density = 0.25
+			created.Parent = Lighting
+			atmosphere = created
+			table.insert(lightFx, created)
+		end
+		local bloom = Instance.new("BloomEffect")
+		bloom.Name = "Mission01_Éclat"
+		bloom.Intensity = 0.35
+		bloom.Size = 28
+		bloom.Threshold = 1.8
+		bloom.Parent = Lighting
+		table.insert(lightFx, bloom)
+		local rays = Instance.new("SunRaysEffect")
+		rays.Name = "Mission01_Rayons"
+		rays.Intensity = 0.05
+		rays.Spread = 0.6
+		rays.Parent = Lighting
+		table.insert(lightFx, rays)
 	end
 	if not tint then
 		local created = Instance.new("ColorCorrectionEffect")
@@ -327,8 +354,17 @@ function Ambient.setMood(mood: "peace" | "chaos" | "dusk" | "none")
 		TweenService:Create(
 			cc,
 			info,
-			{ TintColor = Color3.fromRGB(255, 246, 230), Saturation = 0.05, Contrast = 0.04, Brightness = 0.02 }
+			{ TintColor = Color3.fromRGB(255, 244, 226), Saturation = 0.1, Contrast = 0.06, Brightness = 0.02 }
 		):Play()
+		if atmosphere then
+			TweenService:Create(atmosphere, info, {
+				Density = 0.27,
+				Haze = 1.3,
+				Glare = 0.3,
+				Color = Color3.fromRGB(206, 196, 178),
+				Decay = Color3.fromRGB(118, 126, 140),
+			}):Play()
+		end
 	elseif mood == "chaos" then
 		TweenService:Create(
 			cc,
@@ -396,6 +432,10 @@ function Ambient.stop()
 		tint:Destroy()
 		tint = nil
 	end
+	for _, fx in lightFx do
+		fx:Destroy()
+	end
+	table.clear(lightFx)
 	local saved = savedLighting
 	if saved then
 		local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
@@ -403,6 +443,8 @@ function Ambient.stop()
 			atmosphere.Density = saved.Density
 			atmosphere.Color = saved.Color
 			atmosphere.Decay = saved.Decay
+			atmosphere.Haze = saved.Haze
+			atmosphere.Glare = saved.Glare
 		end
 		savedLighting = nil
 	end
