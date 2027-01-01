@@ -17,3 +17,4 @@
 
 # Exception : petites images de référence des docs, gardées hors LFS (voir docs/decisions/0002-images-docs-hors-lfs.md)
 docs/**/*.png -filter -diff -merge binary
+docs/**/*.jpg -filter -diff -merge binary
